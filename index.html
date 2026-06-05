@@ -4,579 +4,142 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>분석형 스마트학습기</title>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap');
-
-  :root {
-    --yellow: #FFE600;
-    --yellow-dark: #E6CF00;
-    --blue: #0057FF;
-    --blue-light: #4D90FF;
-    --blue-neon: #00C2FF;
-    --black: #0A0A0F;
-    --white: #FFFFFF;
-    --gray: #F4F4F8;
-    --gray2: #E8E8F0;
-    --gray3: #AAAABC;
-    --text: #12121A;
-    --success: #00E676;
-    --warning: #FFB300;
-    --danger: #FF3D57;
-    --radius: 16px;
-    --radius-sm: 10px;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-  body {
-    font-family: 'Noto Sans KR', sans-serif;
-    background: var(--white);
-    color: var(--text);
-    min-height: 100vh;
-    max-width: 430px;
-    margin: 0 auto;
-    overflow-x: hidden;
-  }
-
-  /* ── HEADER ── */
-  .app-header {
-    background: var(--black);
-    padding: 16px 20px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-  .app-logo {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .logo-icon {
-    width: 32px;
-    height: 32px;
-  }
-  .app-name {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 17px;
-    font-weight: 700;
-    color: var(--yellow);
-    letter-spacing: 0.5px;
-    line-height: 1.1;
-  }
-  .app-sub {
-    font-size: 10px;
-    color: var(--gray3);
-    font-weight: 400;
-    letter-spacing: 1px;
-  }
-  .user-chip {
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 20px;
-    padding: 5px 12px;
-    font-size: 12px;
-    color: var(--white);
-    cursor: pointer;
-  }
-  .user-chip span { color: var(--yellow); font-weight: 700; }
-
-  /* ── PAGES ── */
-  .page { display: none; animation: fadeIn 0.25s ease; }
-  .page.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* ── LOGIN PAGE ── */
-  .login-hero {
-    background: var(--black);
-    padding: 40px 24px 50px;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
-  }
-  .login-hero::before {
-    content: '';
-    position: absolute;
-    bottom: -40px; left: 50%; transform: translateX(-50%);
-    width: 300px; height: 300px;
-    background: radial-gradient(circle, rgba(0,87,255,0.3) 0%, transparent 70%);
-    pointer-events: none;
-  }
-  .hero-shuttle {
-    font-size: 64px;
-    margin-bottom: 16px;
-    filter: drop-shadow(0 0 20px rgba(255,230,0,0.6));
-  }
-  .hero-title {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--white);
-    line-height: 1.2;
-  }
-  .hero-title span { color: var(--yellow); }
-  .hero-sub { font-size: 13px; color: var(--gray3); margin-top: 8px; }
-
-  .login-form-wrap {
-    padding: 32px 24px;
-  }
-  .login-card {
-    background: var(--gray);
-    border-radius: var(--radius);
-    padding: 24px;
-    margin-bottom: 16px;
-  }
-  .login-card h3 {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 16px;
-    letter-spacing: 0.5px;
-  }
-  .input-group { margin-bottom: 12px; }
-  .input-group label {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--gray3);
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    display: block;
-    margin-bottom: 6px;
-  }
-  .input-group input {
-    width: 100%;
-    background: var(--white);
-    border: 1.5px solid var(--gray2);
-    border-radius: var(--radius-sm);
-    padding: 12px 14px;
-    font-size: 15px;
-    font-family: 'Noto Sans KR', sans-serif;
-    color: var(--text);
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .input-group input:focus { border-color: var(--blue); }
-
-  .btn-primary {
-    width: 100%;
-    background: var(--yellow);
-    color: var(--black);
-    border: none;
-    border-radius: var(--radius-sm);
-    padding: 15px;
-    font-size: 15px;
-    font-weight: 700;
-    font-family: 'Noto Sans KR', sans-serif;
-    cursor: pointer;
-    margin-bottom: 10px;
-    transition: transform 0.1s, background 0.2s;
-    letter-spacing: 0.3px;
-  }
-  .btn-primary:active { transform: scale(0.98); background: var(--yellow-dark); }
-
-  .btn-ghost {
-    width: 100%;
-    background: transparent;
-    color: var(--blue);
-    border: 1.5px solid var(--blue);
-    border-radius: var(--radius-sm);
-    padding: 13px;
-    font-size: 14px;
-    font-weight: 700;
-    font-family: 'Noto Sans KR', sans-serif;
-    cursor: pointer;
-    transition: background 0.2s;
-  }
-  .btn-ghost:hover { background: rgba(0,87,255,0.06); }
-
-  /* ── BOTTOM NAV ── */
-  .bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100%;
-    max-width: 430px;
-    background: var(--black);
-    display: flex;
-    padding: 10px 0 20px;
-    z-index: 100;
-  }
-  .nav-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    padding: 6px 0;
-    transition: opacity 0.2s;
-  }
-  .nav-icon {
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .nav-icon svg { width: 22px; height: 22px; stroke: var(--gray3); fill: none; stroke-width: 1.8; transition: stroke 0.2s; }
-  .nav-label { font-size: 10px; color: var(--gray3); font-weight: 500; transition: color 0.2s; }
-  .nav-item.active .nav-icon svg { stroke: var(--yellow); }
-  .nav-item.active .nav-label { color: var(--yellow); }
-
-  /* ── MAIN CONTENT ── */
-  .main-content {
-    padding: 20px 20px 100px;
-  }
-
-  /* ── HOME PAGE ── */
-  .welcome-bar {
-    background: var(--black);
-    border-radius: var(--radius);
-    padding: 20px;
-    margin-bottom: 20px;
-    position: relative;
-    overflow: hidden;
-  }
-  .welcome-bar::after {
-    content: '🏸';
-    position: absolute;
-    right: 16px; top: 50%;
-    transform: translateY(-50%);
-    font-size: 48px;
-    opacity: 0.3;
-  }
-  .welcome-name { font-size: 12px; color: var(--gray3); margin-bottom: 4px; }
-  .welcome-title {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--white);
-  }
-  .welcome-title span { color: var(--yellow); }
-
-  .section-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--gray3);
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    margin-bottom: 14px;
-    margin-top: 24px;
-  }
-
-  .quick-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .quick-card {
-    border-radius: var(--radius);
-    padding: 18px;
-    cursor: pointer;
-    transition: transform 0.15s;
-    position: relative;
-    overflow: hidden;
-  }
-  .quick-card:active { transform: scale(0.97); }
-  .quick-card.blue { background: var(--blue); }
-  .quick-card.yellow { background: var(--yellow); }
-  .quick-card.dark { background: var(--black); }
-  .quick-card.gray { background: var(--gray); }
-  .qc-icon { font-size: 28px; margin-bottom: 10px; }
-  .qc-title {
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.3;
-  }
-  .quick-card.blue .qc-title { color: var(--white); }
-  .quick-card.yellow .qc-title { color: var(--black); }
-  .quick-card.dark .qc-title { color: var(--white); }
-  .quick-card.gray .qc-title { color: var(--text); }
-  .qc-sub { font-size: 11px; margin-top: 4px; opacity: 0.75; }
-  .quick-card.blue .qc-sub { color: rgba(255,255,255,0.8); }
-  .quick-card.yellow .qc-sub { color: rgba(0,0,0,0.7); }
-  .quick-card.dark .qc-sub { color: rgba(255,255,255,0.6); }
-  .quick-card.gray .qc-sub { color: var(--gray3); }
-
-  .stat-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 4px;
-  }
-  .stat-box {
-    background: var(--gray);
-    border-radius: var(--radius-sm);
-    padding: 14px 10px;
-    text-align: center;
-  }
-  .stat-num {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 24px;
-    font-weight: 700;
-    color: var(--blue);
-  }
-  .stat-lbl { font-size: 10px; color: var(--gray3); margin-top: 2px; font-weight: 500; }
-
-  /* ── MEASUREMENT PAGE ── */
-  .section-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
-    padding-top: 4px;
-  }
-  .section-badge {
-    background: var(--blue);
-    color: var(--white);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 20px;
-    letter-spacing: 0.5px;
-  }
-  .section-badge.yellow { background: var(--yellow); color: var(--black); }
-  .section-h { font-size: 20px; font-weight: 700; color: var(--text); }
-
-  .notice-box {
-    background: rgba(0,87,255,0.06);
-    border: 1.5px solid rgba(0,87,255,0.2);
-    border-radius: var(--radius-sm);
-    padding: 14px 16px;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin-bottom: 20px;
-  }
-  .notice-icon { font-size: 20px; flex-shrink: 0; }
-  .notice-text { font-size: 13px; color: var(--blue); font-weight: 500; line-height: 1.5; }
-
-  .camera-wrap {
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--black);
-    position: relative;
-    aspect-ratio: 9/16;
-    max-height: 360px;
-    margin-bottom: 16px;
-  }
-  #measureVideo, #analyzeVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
-  #measureCanvas, #analyzeCanvas {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-  }
-
-  .countdown-overlay {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.6);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    display: none;
-  }
-  .countdown-num {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 96px;
-    font-weight: 700;
-    color: var(--yellow);
-    line-height: 1;
-  }
-  .countdown-text { font-size: 14px; color: var(--white); margin-top: 8px; }
-
-  .result-overlay {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.75);
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .result-check { font-size: 56px; }
-  .result-text { font-size: 20px; font-weight: 700; color: var(--yellow); font-family: 'Rajdhani', sans-serif; }
-  .result-sub { font-size: 13px; color: rgba(255,255,255,0.8); }
-
-  .measure-data-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    margin-bottom: 16px;
-  }
-  .mdata-box {
-    background: var(--gray);
-    border-radius: var(--radius-sm);
-    padding: 10px 8px;
-    text-align: center;
-  }
-  .mdata-label { font-size: 10px; color: var(--gray3); font-weight: 700; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .mdata-val { font-family: 'Rajdhani', sans-serif; font-size: 18px; font-weight: 700; color: var(--blue); }
-  .mdata-val.has-data { color: var(--success); }
-
-  /* ── ANALYSIS PAGE ── */
-  .toggle-row {
-    display: flex;
-    background: var(--gray);
-    border-radius: var(--radius-sm);
-    padding: 4px;
-    margin-bottom: 20px;
-    gap: 4px;
-  }
-  .toggle-btn {
-    flex: 1;
-    background: transparent;
-    border: none;
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--gray3);
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: 'Noto Sans KR', sans-serif;
-  }
-  .toggle-btn.active { background: var(--white); color: var(--blue); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-
-  .file-drop-zone {
-    border: 2px dashed var(--gray2);
-    border-radius: var(--radius);
-    padding: 32px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.2s;
-    display: none;
-    margin-bottom: 16px;
-  }
-  .file-drop-zone.active-mode { display: block; }
-  .file-drop-zone:hover { border-color: var(--blue); }
-  .file-drop-icon { font-size: 40px; margin-bottom: 10px; }
-  .file-drop-text { font-size: 14px; color: var(--gray3); }
-  .file-drop-text span { color: var(--blue); font-weight: 700; }
-
-  /* ── RESULT CARD ── */
-  .result-card {
-    background: var(--black);
-    border-radius: var(--radius);
-    padding: 20px;
-    margin-bottom: 16px;
-    display: none;
-  }
-  .result-card.show { display: block; }
-  .result-grade-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-  .grade-badge {
-    font-family: 'Rajdhani', sans-serif;
-    font-size: 28px;
-    font-weight: 700;
-    padding: 6px 20px;
-    border-radius: var(--radius-sm);
-  }
-  .grade-badge.excellent { background: var(--yellow); color: var(--black); }
-  .grade-badge.good { background: var(--blue); color: var(--white); }
-  .grade-badge.needs-work { background: var(--danger); color: var(--white); }
-  .result-comment { font-size: 13px; color: rgba(255,255,255,0.8); line-height: 1.6; margin-top: 8px; }
-
-  /* ── SKELETON VISUALIZER ── */
-  .skeleton-wrap {
-    display: flex;
-    gap: 16px;
-    margin-top: 16px;
-  }
-  .scale-bar {
-    width: 40px;
-    flex-shrink: 0;
-    position: relative;
-  }
-  #scaleCanvas { width: 100%; height: 280px; }
-  #skeletonCanvas { flex: 1; height: 280px; border-radius: var(--radius-sm); background: rgba(255,255,255,0.04); }
-
-  /* ── STATS PAGE ── */
-  .chart-card {
-    background: var(--white);
-    border: 1.5px solid var(--gray2);
-    border-radius: var(--radius);
-    padding: 18px;
-    margin-bottom: 16px;
-  }
-  .chart-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text);
-    margin-bottom: 4px;
-  }
-  .chart-sub { font-size: 11px; color: var(--gray3); margin-bottom: 16px; }
-
-  .history-list { display: flex; flex-direction: column; gap: 8px; }
-  .history-item {
-    background: var(--gray);
-    border-radius: var(--radius-sm);
-    padding: 12px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .history-left { display: flex; flex-direction: column; gap: 2px; }
-  .history-date { font-size: 11px; color: var(--gray3); }
-  .history-label { font-size: 13px; font-weight: 700; color: var(--text); }
-  .history-grade {
-    font-size: 12px;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 20px;
-  }
-  .history-grade.excellent { background: #FFF5B0; color: #8A7000; }
-  .history-grade.good { background: #D6E8FF; color: #003DB5; }
-  .history-grade.needs-work { background: #FFE0E3; color: #A3001A; }
-
-  /* ── EMPTY STATES ── */
-  .empty-state {
-    text-align: center;
-    padding: 48px 20px;
-    color: var(--gray3);
-  }
-  .empty-state .es-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
-  .empty-state p { font-size: 14px; line-height: 1.6; }
-
-  .hidden { display: none !important; }
-  .btn-sm {
-    background: var(--yellow);
-    color: var(--black);
-    border: none;
-    border-radius: var(--radius-sm);
-    padding: 12px 18px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    font-family: 'Noto Sans KR', sans-serif;
-    transition: transform 0.1s;
-  }
-  .btn-sm:active { transform: scale(0.97); }
-  .btn-sm.outline {
-    background: transparent;
-    border: 1.5px solid var(--blue);
-    color: var(--blue);
-  }
-  .btn-row { display: flex; gap: 10px; }
-  .btn-row .btn-sm, .btn-row .btn-primary { flex: 1; }
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+:root{--yellow:#FFE600;--yellow-dark:#E6CF00;--blue:#0057FF;--blue-light:#4D90FF;--black:#0A0A0F;--white:#FFFFFF;--gray:#F4F4F8;--gray2:#E8E8F0;--gray3:#AAAABC;--text:#12121A;--success:#00E676;--warning:#FFB300;--danger:#FF3D57;--radius:16px;--radius-sm:10px;}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--white);color:var(--text);min-height:100vh;max-width:430px;margin:0 auto;overflow-x:hidden;}
+.app-header{background:var(--black);padding:16px 20px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.app-logo{display:flex;align-items:center;gap:10px;}
+.app-name{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:var(--yellow);letter-spacing:0.5px;line-height:1.1;}
+.app-sub{font-size:10px;color:var(--gray3);font-weight:400;letter-spacing:1px;}
+.user-chip{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--white);cursor:pointer;}
+.user-chip span{color:var(--yellow);font-weight:700;}
+.page{display:none;animation:fadeIn 0.25s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.login-hero{background:var(--black);padding:40px 24px 50px;text-align:center;position:relative;overflow:hidden;}
+.hero-shuttle{font-size:64px;margin-bottom:16px;}
+.hero-title{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;color:var(--white);line-height:1.2;}
+.hero-title span{color:var(--yellow);}
+.hero-sub{font-size:13px;color:var(--gray3);margin-top:8px;}
+.login-form-wrap{padding:32px 24px;}
+.login-card{background:var(--gray);border-radius:var(--radius);padding:24px;margin-bottom:16px;}
+.login-card h3{font-size:14px;font-weight:700;color:var(--text);margin-bottom:16px;}
+.input-group{margin-bottom:12px;}
+.input-group label{font-size:11px;font-weight:700;color:var(--gray3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:6px;}
+.input-group input{width:100%;background:var(--white);border:1.5px solid var(--gray2);border-radius:var(--radius-sm);padding:12px 14px;font-size:15px;font-family:'Noto Sans KR',sans-serif;color:var(--text);outline:none;transition:border-color 0.2s;}
+.input-group input:focus{border-color:var(--blue);}
+.btn-primary{width:100%;background:var(--yellow);color:var(--black);border:none;border-radius:var(--radius-sm);padding:15px;font-size:15px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;margin-bottom:10px;transition:transform 0.1s;letter-spacing:0.3px;}
+.btn-primary:active{transform:scale(0.98);}
+.btn-ghost{width:100%;background:transparent;color:var(--blue);border:1.5px solid var(--blue);border-radius:var(--radius-sm);padding:13px;font-size:14px;font-weight:700;font-family:'Noto Sans KR',sans-serif;cursor:pointer;}
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--black);display:flex;padding:10px 0 20px;z-index:100;}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px 0;}
+.nav-icon{width:24px;height:24px;display:flex;align-items:center;justify-content:center;}
+.nav-icon svg{width:22px;height:22px;stroke:var(--gray3);fill:none;stroke-width:1.8;transition:stroke 0.2s;}
+.nav-label{font-size:10px;color:var(--gray3);font-weight:500;transition:color 0.2s;}
+.nav-item.active .nav-icon svg{stroke:var(--yellow);}
+.nav-item.active .nav-label{color:var(--yellow);}
+.main-content{padding:20px 20px 100px;}
+.welcome-bar{background:var(--black);border-radius:var(--radius);padding:20px;margin-bottom:20px;position:relative;overflow:hidden;}
+.welcome-bar::after{content:'🏸';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:48px;opacity:0.3;}
+.welcome-name{font-size:12px;color:var(--gray3);margin-bottom:4px;}
+.welcome-title{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--white);}
+.welcome-title span{color:var(--yellow);}
+.section-title{font-size:13px;font-weight:700;color:var(--gray3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:14px;margin-top:24px;}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.quick-card{border-radius:var(--radius);padding:18px;cursor:pointer;transition:transform 0.15s;}
+.quick-card:active{transform:scale(0.97);}
+.quick-card.blue{background:var(--blue);}
+.quick-card.yellow{background:var(--yellow);}
+.quick-card.dark{background:var(--black);}
+.quick-card.gray{background:var(--gray);}
+.qc-icon{font-size:28px;margin-bottom:10px;}
+.qc-title{font-size:14px;font-weight:700;line-height:1.3;}
+.quick-card.blue .qc-title,.quick-card.dark .qc-title{color:var(--white);}
+.quick-card.yellow .qc-title{color:var(--black);}
+.quick-card.gray .qc-title{color:var(--text);}
+.qc-sub{font-size:11px;margin-top:4px;opacity:0.75;}
+.quick-card.blue .qc-sub,.quick-card.dark .qc-sub{color:rgba(255,255,255,0.8);}
+.quick-card.yellow .qc-sub{color:rgba(0,0,0,0.7);}
+.quick-card.gray .qc-sub{color:var(--gray3);}
+.stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.stat-box{background:var(--gray);border-radius:var(--radius-sm);padding:14px 10px;text-align:center;}
+.stat-num{font-family:'Rajdhani',sans-serif;font-size:24px;font-weight:700;color:var(--blue);}
+.stat-lbl{font-size:10px;color:var(--gray3);margin-top:2px;font-weight:500;}
+.section-header{display:flex;align-items:center;gap:12px;margin-bottom:20px;padding-top:4px;}
+.section-badge{background:var(--blue);color:var(--white);font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;letter-spacing:0.5px;}
+.section-badge.yellow{background:var(--yellow);color:var(--black);}
+.section-h{font-size:20px;font-weight:700;color:var(--text);}
+.notice-box{background:rgba(0,87,255,0.06);border:1.5px solid rgba(0,87,255,0.2);border-radius:var(--radius-sm);padding:14px 16px;display:flex;align-items:flex-start;gap:10px;margin-bottom:20px;}
+.notice-icon{font-size:20px;flex-shrink:0;}
+.notice-text{font-size:13px;color:var(--blue);font-weight:500;line-height:1.5;}
+.camera-wrap{border-radius:var(--radius);overflow:hidden;background:var(--black);position:relative;width:100%;aspect-ratio:3/4;margin-bottom:16px;}
+#measureVideo,#analyzeVideo{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;}
+#measureCanvas,#analyzeCanvas{position:absolute;top:0;left:0;width:100%;height:100%;}
+.countdown-overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.65);display:none;flex-direction:column;align-items:center;justify-content:center;}
+.countdown-num{font-family:'Rajdhani',sans-serif;font-size:96px;font-weight:700;color:var(--yellow);line-height:1;}
+.countdown-text{font-size:14px;color:var(--white);margin-top:8px;}
+.result-overlay{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+.measure-data-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;}
+.mdata-box{background:var(--gray);border-radius:var(--radius-sm);padding:10px 8px;text-align:center;}
+.mdata-label{font-size:10px;color:var(--gray3);font-weight:700;letter-spacing:0.5px;margin-bottom:4px;}
+.mdata-val{font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:var(--gray3);}
+.mdata-val.ok{color:var(--success);}
+.toggle-row{display:flex;background:var(--gray);border-radius:var(--radius-sm);padding:4px;margin-bottom:20px;gap:4px;}
+.toggle-btn{flex:1;background:transparent;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:700;color:var(--gray3);cursor:pointer;transition:all 0.2s;font-family:'Noto Sans KR',sans-serif;}
+.toggle-btn.active{background:var(--white);color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,0.1);}
+.file-drop-zone{border:2px dashed var(--gray2);border-radius:var(--radius);padding:32px 20px;text-align:center;cursor:pointer;transition:border-color 0.2s;margin-bottom:16px;display:none;}
+.file-drop-zone.show{display:block;}
+.file-drop-zone:hover{border-color:var(--blue);}
+.file-drop-icon{font-size:40px;margin-bottom:10px;}
+.file-drop-text{font-size:14px;color:var(--gray3);}
+.file-drop-text span{color:var(--blue);font-weight:700;}
+.result-card{background:var(--black);border-radius:var(--radius);padding:20px;margin-bottom:16px;display:none;}
+.result-card.show{display:block;}
+.result-grade-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.grade-badge{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;padding:6px 20px;border-radius:var(--radius-sm);}
+.grade-badge.excellent{background:var(--yellow);color:var(--black);}
+.grade-badge.good{background:var(--blue);color:var(--white);}
+.grade-badge.needs-work{background:var(--danger);color:var(--white);}
+.result-comment{font-size:13px;color:rgba(255,255,255,0.8);line-height:1.6;margin-top:8px;}
+.skeleton-wrap{display:flex;gap:12px;margin-top:16px;}
+.chart-card{background:var(--white);border:1.5px solid var(--gray2);border-radius:var(--radius);padding:18px;margin-bottom:16px;}
+.chart-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.chart-sub{font-size:11px;color:var(--gray3);margin-bottom:16px;}
+.history-list{display:flex;flex-direction:column;gap:8px;}
+.history-item{background:var(--gray);border-radius:var(--radius-sm);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;}
+.history-date{font-size:11px;color:var(--gray3);}
+.history-label{font-size:13px;font-weight:700;color:var(--text);}
+.history-grade{font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.history-grade.excellent{background:#FFF5B0;color:#8A7000;}
+.history-grade.good{background:#D6E8FF;color:#003DB5;}
+.history-grade.needs-work{background:#FFE0E3;color:#A3001A;}
+.empty-state{text-align:center;padding:48px 20px;color:var(--gray3);}
+.es-icon{font-size:48px;margin-bottom:12px;opacity:0.5;}
+.btn-sm{background:var(--yellow);color:var(--black);border:none;border-radius:var(--radius-sm);padding:12px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:transform 0.1s;}
+.btn-sm:active{transform:scale(0.97);}
+.btn-sm.outline{background:transparent;border:1.5px solid var(--blue);color:var(--blue);}
+.btn-sm.red-outline{background:transparent;border:1.5px solid var(--danger);color:var(--danger);}
+.btn-row{display:flex;gap:10px;margin-bottom:12px;}
+.btn-row .btn-sm{flex:1;}
+.hidden{display:none!important;}
+.pose-status{font-size:12px;padding:6px 12px;border-radius:20px;text-align:center;margin-bottom:12px;font-weight:700;}
+.pose-status.detected{background:rgba(0,230,118,0.15);color:#00b050;}
+.pose-status.not-detected{background:rgba(255,61,87,0.1);color:var(--danger);}
+.pose-status.loading{background:rgba(255,230,0,0.15);color:#8A7000;}
+.swing-indicator{font-size:13px;padding:8px 14px;border-radius:var(--radius-sm);margin-bottom:12px;font-weight:700;text-align:center;}
+.swing-indicator.waiting{background:var(--gray);color:var(--gray3);}
+.swing-indicator.ready{background:rgba(0,87,255,0.1);color:var(--blue);}
+.swing-indicator.swinging{background:rgba(255,230,0,0.2);color:#8A7000;}
+.warn-box{background:rgba(255,61,87,0.08);border:1.5px solid rgba(255,61,87,0.25);border-radius:var(--radius-sm);padding:14px 16px;display:flex;align-items:flex-start;gap:10px;margin-bottom:16px;}
+.warn-text{font-size:13px;color:var(--danger);font-weight:500;line-height:1.5;}
 </style>
 </head>
 <body>
 
-<!-- ────────── LOGIN PAGE ────────── -->
+<!-- LOGIN -->
 <div id="loginPage" class="page active">
   <div class="login-hero">
     <div class="hero-shuttle">🏸</div>
@@ -588,11 +151,11 @@
       <h3>🔐 로그인</h3>
       <div class="input-group">
         <label>학번</label>
-        <input type="text" id="loginId" placeholder="학번을 입력하세요" inputmode="numeric">
+        <input type="text" id="loginId" placeholder="학번 입력" inputmode="numeric">
       </div>
       <div class="input-group">
         <label>이름</label>
-        <input type="text" id="loginName" placeholder="이름을 입력하세요">
+        <input type="text" id="loginName" placeholder="이름 입력">
       </div>
       <button class="btn-primary" onclick="doLogin()">로그인 및 데이터 저장</button>
       <button class="btn-ghost" onclick="doGuestLogin()">🙋 게스트로 시작하기</button>
@@ -600,127 +163,73 @@
   </div>
 </div>
 
-<!-- ────────── HEADER ────────── -->
+<!-- HEADER -->
 <div id="appHeader" class="app-header hidden">
   <div class="app-logo">
-    <svg class="logo-icon" viewBox="0 0 32 32" fill="none">
-      <circle cx="16" cy="16" r="15" fill="#FFE600"/>
-      <text x="16" y="21" text-anchor="middle" font-size="14" font-family="Rajdhani" font-weight="700" fill="#0A0A0F">SL</text>
-    </svg>
     <div>
       <div class="app-name">스마트학습기</div>
       <div class="app-sub">BADMINTON AI</div>
     </div>
   </div>
-  <div class="user-chip" onclick="logoutConfirm()">
-    <span id="headerUserName">게스트</span> ▾
-  </div>
+  <div class="user-chip" onclick="logoutConfirm()"><span id="headerUserName">게스트</span> ▾</div>
 </div>
 
-<!-- ────────── HOME PAGE ────────── -->
+<!-- HOME -->
 <div id="homePage" class="page">
   <div class="main-content">
     <div class="welcome-bar">
       <div class="welcome-name" id="welcomeLabel">안녕하세요</div>
-      <div class="welcome-title"><span id="welcomeName">선수</span>님, 오늘도<br>클리어 자세를 분석해요</div>
+      <div class="welcome-title"><span id="welcomeName">선수</span>님,<br>오늘도 클리어 자세 분석해요</div>
     </div>
-
     <div class="section-title">빠른 시작</div>
     <div class="quick-grid">
-      <div class="quick-card blue" onclick="goPage('measurePage', 1)">
-        <div class="qc-icon">📏</div>
-        <div class="qc-title">신체 측정</div>
-        <div class="qc-sub">기준값 설정</div>
-      </div>
-      <div class="quick-card yellow" onclick="goPage('analysisPage', 2)">
-        <div class="qc-icon">🎯</div>
-        <div class="qc-title">자세 분석</div>
-        <div class="qc-sub">실시간 · 영상</div>
-      </div>
-      <div class="quick-card dark" onclick="goPage('statsPage', 3)">
-        <div class="qc-icon">📊</div>
-        <div class="qc-title">통계 보기</div>
-        <div class="qc-sub">성장 기록</div>
-      </div>
-      <div class="quick-card gray" onclick="showMeasureStatus()">
-        <div class="qc-icon">✅</div>
-        <div class="qc-title">측정 현황</div>
-        <div class="qc-sub" id="measureStatusText">미측정</div>
-      </div>
+      <div class="quick-card blue" onclick="goPage('measurePage',1)"><div class="qc-icon">📏</div><div class="qc-title">신체 측정</div><div class="qc-sub">기준값 설정</div></div>
+      <div class="quick-card yellow" onclick="goPage('analysisPage',2)"><div class="qc-icon">🎯</div><div class="qc-title">자세 분석</div><div class="qc-sub">실시간 · 영상</div></div>
+      <div class="quick-card dark" onclick="goPage('statsPage',3)"><div class="qc-icon">📊</div><div class="qc-title">통계 보기</div><div class="qc-sub">성장 기록</div></div>
+      <div class="quick-card gray" onclick="showMeasureStatus()"><div class="qc-icon">✅</div><div class="qc-title">측정 현황</div><div class="qc-sub" id="measureStatusText">미측정</div></div>
     </div>
-
     <div class="section-title">내 기록</div>
     <div class="stat-row">
-      <div class="stat-box">
-        <div class="stat-num" id="totalCount">0</div>
-        <div class="stat-lbl">총 분석</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="excellentCount" style="color:var(--yellow)">0</div>
-        <div class="stat-lbl">우수</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-num" id="streakCount" style="color:var(--success)">0</div>
-        <div class="stat-lbl">연속우수</div>
-      </div>
+      <div class="stat-box"><div class="stat-num" id="totalCount">0</div><div class="stat-lbl">총 분석</div></div>
+      <div class="stat-box"><div class="stat-num" id="excellentCount" style="color:var(--yellow)">0</div><div class="stat-lbl">우수</div></div>
+      <div class="stat-box"><div class="stat-num" id="streakCount" style="color:var(--success)">0</div><div class="stat-lbl">연속우수</div></div>
     </div>
   </div>
 </div>
 
-<!-- ────────── MEASURE PAGE ────────── -->
+<!-- MEASURE PAGE -->
 <div id="measurePage" class="page">
   <div class="main-content">
     <div class="section-header">
       <div class="section-badge">신체측정</div>
       <div class="section-h">기준값 측정</div>
     </div>
-
     <div class="notice-box">
       <div class="notice-icon">📋</div>
-      <div class="notice-text">카메라에 전신이 나오도록 서서<br>팔을 들어주세요</div>
+      <div class="notice-text">카메라에 전신이 나오도록 서서<br>팔을 최대한 높이 들어주세요</div>
     </div>
-
+    <div id="measurePoseStatus" class="pose-status loading">⏳ MediaPipe 로딩 중...</div>
     <div class="camera-wrap">
       <video id="measureVideo" playsinline autoplay muted></video>
       <canvas id="measureCanvas"></canvas>
       <div class="countdown-overlay" id="countdownOverlay">
         <div class="countdown-num" id="countdownNum">3</div>
-        <div class="countdown-text" id="countdownText">측정 준비 중...</div>
+        <div class="countdown-text" id="countdownText">자세를 잡으세요</div>
       </div>
       <div class="result-overlay" id="measureResultOverlay">
-        <div class="result-check" id="resultIcon">✅</div>
-        <div class="result-text" id="resultTitle">측정 완료!</div>
-        <div class="result-sub" id="resultSub">기준값이 저장되었습니다</div>
+        <div style="font-size:56px" id="resultIcon">✅</div>
+        <div style="font-size:20px;font-weight:700;color:var(--yellow);font-family:Rajdhani,sans-serif" id="resultTitle">측정 완료!</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.8)" id="resultSub">기준값이 저장되었습니다</div>
       </div>
     </div>
-
     <div class="measure-data-grid">
-      <div class="mdata-box">
-        <div class="mdata-label">어깨 S</div>
-        <div class="mdata-val" id="mdShoulder">-</div>
-      </div>
-      <div class="mdata-box">
-        <div class="mdata-label">팔꿈치 E</div>
-        <div class="mdata-val" id="mdElbow">-</div>
-      </div>
-      <div class="mdata-box">
-        <div class="mdata-label">손목 H</div>
-        <div class="mdata-val" id="mdWrist">-</div>
-      </div>
-      <div class="mdata-box">
-        <div class="mdata-label">눈 👁</div>
-        <div class="mdata-val" id="mdEye">-</div>
-      </div>
-      <div class="mdata-box">
-        <div class="mdata-label">귀 👂</div>
-        <div class="mdata-val" id="mdEar">-</div>
-      </div>
-      <div class="mdata-box">
-        <div class="mdata-label">키 📏</div>
-        <div class="mdata-val" id="mdHeight">-</div>
-      </div>
+      <div class="mdata-box"><div class="mdata-label">어깨 S</div><div class="mdata-val" id="mdShoulder">-</div></div>
+      <div class="mdata-box"><div class="mdata-label">팔꿈치 E</div><div class="mdata-val" id="mdElbow">-</div></div>
+      <div class="mdata-box"><div class="mdata-label">손목 H</div><div class="mdata-val" id="mdWrist">-</div></div>
+      <div class="mdata-box"><div class="mdata-label">눈 👁</div><div class="mdata-val" id="mdEye">-</div></div>
+      <div class="mdata-box"><div class="mdata-label">귀 👂</div><div class="mdata-val" id="mdEar">-</div></div>
+      <div class="mdata-box"><div class="mdata-label">상태</div><div class="mdata-val" id="mdStatus">-</div></div>
     </div>
-
     <div class="btn-row">
       <button class="btn-sm" id="startMeasureBtn" onclick="startMeasure()">📷 측정 시작</button>
       <button class="btn-sm outline" id="remeasureBtn" onclick="remeasure()" style="display:none">🔄 재측정</button>
@@ -728,40 +237,36 @@
   </div>
 </div>
 
-<!-- ────────── ANALYSIS PAGE ────────── -->
+<!-- ANALYSIS PAGE -->
 <div id="analysisPage" class="page">
   <div class="main-content">
     <div class="section-header">
       <div class="section-badge yellow">자세분석</div>
       <div class="section-h">클리어 분석</div>
     </div>
-
+    <div class="warn-box hidden" id="noMeasureWarn">
+      <div class="notice-icon">⚠️</div>
+      <div class="warn-text">먼저 신체측정을 완료해야 자세 분석이 가능합니다</div>
+    </div>
     <div class="toggle-row">
       <button class="toggle-btn active" id="liveModeBtn" onclick="setAnalysisMode('live')">📷 실시간 카메라</button>
       <button class="toggle-btn" id="fileModeBtn" onclick="setAnalysisMode('file')">📁 영상 업로드</button>
     </div>
-
-    <div id="liveCameraWrap" class="camera-wrap">
+    <div id="analyzePoseStatus" class="pose-status loading">⏳ MediaPipe 로딩 중...</div>
+    <div id="swingIndicator" class="swing-indicator waiting">스윙 대기 중...</div>
+    <div class="camera-wrap" id="liveCameraWrap">
       <video id="analyzeVideo" playsinline autoplay muted></video>
       <canvas id="analyzeCanvas"></canvas>
     </div>
-
     <div class="file-drop-zone" id="fileDropZone" onclick="document.getElementById('videoFileInput').click()">
       <div class="file-drop-icon">📹</div>
       <div class="file-drop-text">MP4 영상을 <span>탭하여 선택</span>하세요</div>
       <input type="file" id="videoFileInput" accept="video/mp4,video/*" style="display:none" onchange="handleVideoFile(this)">
     </div>
-
-    <div id="noMeasureWarn" class="notice-box" style="display:none; border-color:rgba(255,61,87,0.3); background:rgba(255,61,87,0.06);">
-      <div class="notice-icon">⚠️</div>
-      <div class="notice-text" style="color:var(--danger)">먼저 신체측정을 완료해야<br>자세 분석이 가능합니다</div>
-    </div>
-
-    <div id="analysisBtnRow" class="btn-row" style="margin-bottom:16px">
+    <div class="btn-row">
       <button class="btn-sm" id="startAnalysisBtn" onclick="startAnalysis()">▶ 분석 시작</button>
-      <button class="btn-sm outline" id="stopAnalysisBtn" onclick="stopAnalysis()" style="display:none">⏹ 분석 중지</button>
+      <button class="btn-sm red-outline" id="stopAnalysisBtn" onclick="stopAnalysis()" style="display:none">⏹ 중지</button>
     </div>
-
     <div class="result-card" id="analysisResultCard">
       <div class="result-grade-row">
         <div>
@@ -770,585 +275,730 @@
         </div>
         <div style="text-align:right">
           <div style="font-size:11px;color:var(--gray3);margin-bottom:4px;">팔꿈치 높이</div>
-          <div style="font-family:Rajdhani;font-size:24px;font-weight:700;color:var(--yellow)" id="elbowHeightVal">-</div>
+          <div style="font-family:Rajdhani,sans-serif;font-size:24px;font-weight:700;color:var(--yellow)" id="elbowHeightVal">-</div>
         </div>
       </div>
-      <div class="result-comment" id="resultComment">잘 하고 있어요!</div>
+      <div class="result-comment" id="resultComment"></div>
       <div class="skeleton-wrap">
-        <div class="scale-bar">
-          <canvas id="scaleCanvas" width="40" height="280"></canvas>
-        </div>
-        <canvas id="skeletonCanvas" width="200" height="280"></canvas>
+        <canvas id="scaleCanvas" width="44" height="280" style="flex-shrink:0"></canvas>
+        <canvas id="skeletonCanvas" width="200" height="280" style="flex:1;border-radius:8px;background:rgba(255,255,255,0.04)"></canvas>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ────────── STATS PAGE ────────── -->
+<!-- STATS PAGE -->
 <div id="statsPage" class="page">
   <div class="main-content">
     <div class="section-header">
       <div class="section-badge">통계</div>
       <div class="section-h">성장 기록</div>
     </div>
-
-    <div id="statsEmpty" class="empty-state">
-      <div class="es-icon">📈</div>
-      <p>아직 분석 기록이 없어요.<br>자세 분석을 시작해보세요!</p>
-    </div>
-
+    <div id="statsEmpty" class="empty-state"><div class="es-icon">📈</div><p>아직 분석 기록이 없어요.<br>자세 분석을 시작해보세요!</p></div>
     <div id="statsContent" style="display:none">
-      <div class="chart-card">
-        <div class="chart-title">등급 분포</div>
-        <div class="chart-sub">전체 분석 결과 비율</div>
-        <canvas id="pieChart" height="180"></canvas>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">팔꿈치 높이 변화</div>
-        <div class="chart-sub">스윙별 팔꿈치 정규화 높이 추이</div>
-        <canvas id="lineChart" height="180"></canvas>
-      </div>
-
+      <div class="chart-card"><div class="chart-title">등급 분포</div><div class="chart-sub">전체 분석 결과 비율</div><canvas id="pieChart" height="180"></canvas></div>
+      <div class="chart-card"><div class="chart-title">팔꿈치 높이 변화</div><div class="chart-sub">스윙별 팔꿈치 위치 추이 (낮을수록 높이 올라감)</div><canvas id="lineChart" height="180"></canvas></div>
       <div class="section-title">최근 기록</div>
       <div class="history-list" id="historyList"></div>
+      <div style="margin-top:20px">
+        <button class="btn-sm red-outline" onclick="clearRecords()" style="width:100%">🗑️ 기록 전체 삭제</button>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- ────────── BOTTOM NAV ────────── -->
+<!-- BOTTOM NAV -->
 <nav class="bottom-nav hidden" id="bottomNav">
-  <div class="nav-item active" id="nav0" onclick="goPage('homePage', -1)">
-    <div class="nav-icon">
-      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
-    </div>
+  <div class="nav-item active" id="nav0" onclick="goPage('homePage',-1)">
+    <div class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg></div>
     <div class="nav-label">홈</div>
   </div>
-  <div class="nav-item" id="nav1" onclick="goPage('measurePage', 1)">
-    <div class="nav-icon">
-      <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 013 3v7a3 3 0 01-6 0V5a3 3 0 013-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-    </div>
+  <div class="nav-item" id="nav1" onclick="goPage('measurePage',1)">
+    <div class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 013 3v7a3 3 0 01-6 0V5a3 3 0 013-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
     <div class="nav-label">신체측정</div>
   </div>
-  <div class="nav-item" id="nav2" onclick="goPage('analysisPage', 2)">
-    <div class="nav-icon">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    </div>
+  <div class="nav-item" id="nav2" onclick="goPage('analysisPage',2)">
+    <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
     <div class="nav-label">자세분석</div>
   </div>
-  <div class="nav-item" id="nav3" onclick="goPage('statsPage', 3)">
-    <div class="nav-icon">
-      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-    </div>
+  <div class="nav-item" id="nav3" onclick="goPage('statsPage',3)">
+    <div class="nav-icon"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
     <div class="nav-label">통계</div>
   </div>
 </nav>
 
 <script>
-// ─── STATE ───
+// ── MediaPipe 로드 ──
+const POSE_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+
+let measurePoseReady = false;
+let analyzePoseReady = false;
+let measurePoseInst = null;
+let analyzePoseInst = null;
+let measureCamInst = null;
+let analyzeCamInst = null;
+let measureStream = null;
+let analyzeStream = null;
+
+// ── 상태 ──
 let currentUser = null;
 let bodyMeasures = null;
 let analysisRecords = [];
-let measurePose = null, analyzePose = null;
-let measureCam = null, analyzeCam = null;
-let measureStream = null, analyzeStream = null;
-let countdownTimer = null;
-let analysisMode = 'live';
 let isAnalyzing = false;
-let swingDetected = false;
-let maxWristY = null, peakElbowY = null, peakShoulderY = null;
-let lastWristY = null;
-let swingFrames = [];
-let pieChartInst = null, lineChartInst = null;
-let currentPage = null;
+let analysisMode = 'live';
 
-// ─── STORAGE ───
-function saveState() {
-  localStorage.setItem('sml_user', JSON.stringify(currentUser));
-  localStorage.setItem('sml_body', JSON.stringify(bodyMeasures));
-  localStorage.setItem('sml_records', JSON.stringify(analysisRecords));
+// 스윙 감지 상태
+let swingPhase = 'idle'; // idle → pre_swing → swinging → peaked
+let wristHistory = [];
+let swingPeakData = null;
+let lastLandmarks = null;
+
+// 차트
+let pieChartInst = null;
+let lineChartInst = null;
+
+// ── 저장 ──
+function userKey(suffix){
+  const uid = currentUser ? currentUser.id : 'unknown';
+  return 'sml_' + uid + '_' + suffix;
 }
-function loadState() {
-  try {
-    currentUser = JSON.parse(localStorage.getItem('sml_user')) || null;
-    bodyMeasures = JSON.parse(localStorage.getItem('sml_body')) || null;
-    analysisRecords = JSON.parse(localStorage.getItem('sml_records')) || [];
-  } catch(e) {}
+function saveState(){
+  localStorage.setItem('sml_last_user', JSON.stringify(currentUser));
+  if(!currentUser) return;
+  localStorage.setItem(userKey('body'), JSON.stringify(bodyMeasures));
+  localStorage.setItem(userKey('records'), JSON.stringify(analysisRecords));
+}
+function loadState(){
+  try{
+    currentUser = JSON.parse(localStorage.getItem('sml_last_user')) || null;
+    if(currentUser){
+      bodyMeasures = JSON.parse(localStorage.getItem(userKey('body'))) || null;
+      analysisRecords = JSON.parse(localStorage.getItem(userKey('records'))) || [];
+    } else {
+      bodyMeasures = null;
+      analysisRecords = [];
+    }
+  }catch(e){}
+}
+function loadUserData(){
+  if(!currentUser) return;
+  try{
+    bodyMeasures = JSON.parse(localStorage.getItem(userKey('body'))) || null;
+    analysisRecords = JSON.parse(localStorage.getItem(userKey('records'))) || [];
+  }catch(e){ bodyMeasures=null; analysisRecords=[]; }
 }
 
-// ─── TTS ───
-function speak(text) {
-  if (!window.speechSynthesis) return;
+// ── TTS ──
+function speak(text){
+  if(!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ko-KR';
-  u.rate = 0.95;
+  u.lang = 'ko-KR'; u.rate = 0.95;
   window.speechSynthesis.speak(u);
 }
 
-// ─── LOGIN ───
-function doLogin() {
+// ── 로그인 ──
+function doLogin(){
   const id = document.getElementById('loginId').value.trim();
   const name = document.getElementById('loginName').value.trim();
-  if (!id || !name) { alert('학번과 이름을 입력해주세요.'); return; }
-  currentUser = { id, name, type: 'user' };
-  saveState();
+  if(!id || !name){ alert('학번과 이름을 입력해주세요.'); return; }
+  currentUser = {id, name, type:'user'};
+  loadUserData();
+  saveState(); enterApp();
+}
+function doGuestLogin(){
+  currentUser = {id:'guest', name:'게스트', type:'guest'};
+  loadUserData();
   enterApp();
 }
-function doGuestLogin() {
-  currentUser = { id: 'guest', name: '게스트', type: 'guest' };
-  enterApp();
-}
-function logoutConfirm() {
-  if (confirm('로그아웃 하시겠어요?')) {
+function logoutConfirm(){
+  if(confirm('로그아웃 하시겠어요?')){
     stopAllStreams();
-    currentUser = null;
+    currentUser = null; bodyMeasures = null; analysisRecords = [];
+    localStorage.removeItem('sml_last_user');
     saveState();
     document.getElementById('loginPage').classList.add('active');
-    document.getElementById('loginPage').style.display = 'block';
     document.getElementById('appHeader').classList.add('hidden');
     document.getElementById('bottomNav').classList.add('hidden');
-    ['homePage','measurePage','analysisPage','statsPage'].forEach(p => {
-      document.getElementById(p).classList.remove('active');
-    });
+    ['homePage','measurePage','analysisPage','statsPage'].forEach(p=>document.getElementById(p).classList.remove('active'));
   }
 }
-function enterApp() {
+function enterApp(){
   document.getElementById('loginPage').classList.remove('active');
   document.getElementById('appHeader').classList.remove('hidden');
   document.getElementById('bottomNav').classList.remove('hidden');
   document.getElementById('headerUserName').textContent = currentUser.name;
   document.getElementById('welcomeName').textContent = currentUser.name;
-  if (currentUser.type === 'user') {
-    document.getElementById('welcomeLabel').textContent = `학번 ${currentUser.id}`;
-  }
+  if(currentUser.type==='user') document.getElementById('welcomeLabel').textContent = `학번 ${currentUser.id}`;
   updateHomeStats();
-  goPage('homePage', -1);
+  goPage('homePage',-1);
 }
 
-// ─── NAVIGATION ───
-const pages = ['homePage', 'measurePage', 'analysisPage', 'statsPage'];
-function goPage(pageId, navIdx) {
+// ── 네비게이션 ──
+const PAGES = ['homePage','measurePage','analysisPage','statsPage'];
+function goPage(pageId, navIdx){
   stopAllStreams();
-  pages.forEach(p => {
-    document.getElementById(p).classList.remove('active');
-  });
-  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  PAGES.forEach(p=>document.getElementById(p).classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById(pageId).classList.add('active');
-  if (navIdx >= 0) document.getElementById('nav' + navIdx)?.classList.add('active');
-  currentPage = pageId;
-  window.scrollTo(0, 0);
-  if (pageId === 'homePage') { document.getElementById('nav0').classList.add('active'); updateHomeStats(); }
-  if (pageId === 'measurePage') initMeasurePage();
-  if (pageId === 'analysisPage') initAnalysisPage();
-  if (pageId === 'statsPage') renderStats();
+  if(navIdx>=0) document.getElementById('nav'+navIdx)?.classList.add('active');
+  if(navIdx<0) document.getElementById('nav0').classList.add('active');
+  window.scrollTo(0,0);
+  if(pageId==='homePage') updateHomeStats();
+  if(pageId==='measurePage') initMeasurePage();
+  if(pageId==='analysisPage') initAnalysisPage();
+  if(pageId==='statsPage') renderStats();
+}
+function stopAllStreams(){
+  isAnalyzing = false;
+  if(measureStream){ measureStream.getTracks().forEach(t=>t.stop()); measureStream=null; }
+  if(analyzeStream){ analyzeStream.getTracks().forEach(t=>t.stop()); analyzeStream=null; }
+  if(measureCamInst){ try{measureCamInst.stop();}catch(e){} measureCamInst=null; }
+  if(analyzeCamInst){ try{analyzeCamInst.stop();}catch(e){} analyzeCamInst=null; }
+  swingPhase='idle'; wristHistory=[]; swingPeakData=null;
+  document.getElementById('countdownOverlay').style.display='none';
 }
 
-function stopAllStreams() {
-  if (measureStream) { measureStream.getTracks().forEach(t => t.stop()); measureStream = null; }
-  if (analyzeStream) { analyzeStream.getTracks().forEach(t => t.stop()); analyzeStream = null; }
-  if (measureCam) { try { measureCam.stop(); } catch(e){} measureCam = null; }
-  if (analyzeCam) { try { analyzeCam.stop(); } catch(e){} analyzeCam = null; }
-  clearInterval(countdownTimer);
-  document.getElementById('countdownOverlay').style.display = 'none';
-}
-
-// ─── HOME STATS ───
-function updateHomeStats() {
+// ── 홈 통계 ──
+function updateHomeStats(){
   document.getElementById('totalCount').textContent = analysisRecords.length;
-  const exc = analysisRecords.filter(r => r.grade === 'excellent').length;
+  const exc = analysisRecords.filter(r=>r.grade==='excellent').length;
   document.getElementById('excellentCount').textContent = exc;
-  let streak = 0;
-  for (let i = analysisRecords.length - 1; i >= 0; i--) {
-    if (analysisRecords[i].grade === 'excellent') streak++;
-    else break;
+  let streak=0;
+  for(let i=analysisRecords.length-1;i>=0;i--){
+    if(analysisRecords[i].grade==='excellent') streak++; else break;
   }
   document.getElementById('streakCount').textContent = streak;
   document.getElementById('measureStatusText').textContent = bodyMeasures ? '✅ 측정 완료' : '미측정';
 }
-function showMeasureStatus() {
-  if (bodyMeasures) {
-    alert(`측정 완료\n어깨: ${bodyMeasures.shoulderY.toFixed(2)}\n팔꿈치: ${bodyMeasures.elbowY.toFixed(2)}\n손목: ${bodyMeasures.wristY.toFixed(2)}`);
-  } else {
-    if (confirm('신체 측정이 필요합니다. 지금 측정할까요?')) goPage('measurePage', 1);
+function showMeasureStatus(){
+  if(bodyMeasures){ alert('측정 완료\n어깨: '+bodyMeasures.shoulderY.toFixed(3)+'\n팔꿈치: '+bodyMeasures.elbowY.toFixed(3)+'\n손목: '+bodyMeasures.wristY.toFixed(3)); }
+  else if(confirm('신체 측정이 필요합니다. 지금 측정할까요?')){ goPage('measurePage',1); }
+}
+
+// ── MediaPipe 초기화 ──
+function loadMediaPipe(videoEl, canvasEl, onResults, statusEl){
+  return new Promise((resolve)=>{
+    if(typeof window.Pose === 'undefined'){
+      const s = document.createElement('script');
+      s.src = POSE_CDN + 'pose.js';
+      s.onload = ()=>{ initPoseInst(videoEl, canvasEl, onResults, statusEl, resolve); };
+      s.onerror = ()=>{ 
+        if(statusEl) statusEl.textContent='❌ MediaPipe 로드 실패 (네트워크 확인)';
+        if(statusEl) statusEl.className='pose-status not-detected';
+        resolve(null);
+      };
+      document.head.appendChild(s);
+    } else {
+      initPoseInst(videoEl, canvasEl, onResults, statusEl, resolve);
+    }
+  });
+}
+
+function initPoseInst(videoEl, canvasEl, onResults, statusEl, resolve){
+  try{
+    const pose = new window.Pose({locateFile:(f)=>POSE_CDN+f});
+    pose.setOptions({
+      modelComplexity:1,
+      smoothLandmarks:true,
+      enableSegmentation:false,
+      minDetectionConfidence:0.5,
+      minTrackingConfidence:0.5
+    });
+    pose.onResults(onResults);
+    if(statusEl){ statusEl.textContent='✅ MediaPipe 준비 완료'; statusEl.className='pose-status detected'; }
+    resolve(pose);
+  }catch(e){
+    if(statusEl){ statusEl.textContent='❌ 초기화 실패: '+e.message; statusEl.className='pose-status not-detected'; }
+    resolve(null);
   }
 }
 
-// ─── MEASURE PAGE ───
-function initMeasurePage() {
-  if (bodyMeasures) {
-    refreshMeasureDisplay(true);
-    document.getElementById('remeasureBtn').style.display = 'block';
-  }
+// ── 신체측정 ──
+function initMeasurePage(){
+  if(bodyMeasures) refreshMeasureDisplay();
 }
 
-async function startMeasure() {
-  try {
-    measureStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+async function startMeasure(){
+  document.getElementById('startMeasureBtn').style.display='none';
+  const statusEl = document.getElementById('measurePoseStatus');
+  statusEl.textContent='⏳ 카메라 시작 중...'; statusEl.className='pose-status loading';
+  try{
+    measureStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'}, width:{ideal:640}, height:{ideal:480}},
+      audio:false
+    });
     const video = document.getElementById('measureVideo');
     video.srcObject = measureStream;
     await video.play();
+
+    statusEl.textContent='⏳ MediaPipe 로딩 중...'; statusEl.className='pose-status loading';
+
+    measurePoseInst = await loadMediaPipe(video, document.getElementById('measureCanvas'), onMeasureResults, statusEl);
+
+    if(!measurePoseInst){
+      document.getElementById('startMeasureBtn').style.display='block';
+      return;
+    }
+
     speak('측정을 시작합니다. 팔을 들어 손을 높이 올리세요.');
-    document.getElementById('startMeasureBtn').style.display = 'none';
-    setTimeout(() => runCountdown(), 2500);
-  } catch(e) {
-    alert('카메라 접근 권한이 필요합니다.\n브라우저 설정에서 카메라 권한을 허용해주세요.');
+
+    // 카메라 루프 시작
+    measureCamInst = {running:true};
+    runMeasureLoop(video);
+
+    // 3초 후 카운트다운
+    setTimeout(()=>startCountdown(), 3000);
+
+  }catch(e){
+    alert('카메라 접근 권한이 필요합니다.\n브라우저 설정에서 카메라를 허용해주세요.\n\n오류: '+e.message);
+    document.getElementById('startMeasureBtn').style.display='block';
+    statusEl.textContent='❌ 카메라 오류'; statusEl.className='pose-status not-detected';
   }
 }
 
-function runCountdown() {
+async function runMeasureLoop(video){
+  if(!measureCamInst || !measureCamInst.running) return;
+  if(measurePoseInst && video.readyState >= 2){
+    await measurePoseInst.send({image: video});
+  }
+  requestAnimationFrame(()=>runMeasureLoop(video));
+}
+
+let measureLandmarks = null;
+let measureCountingDown = false;
+
+function onMeasureResults(results){
+  const canvas = document.getElementById('measureCanvas');
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth || 360;
+  canvas.height = wrap.clientHeight || 480;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if(results.poseLandmarks && results.poseLandmarks.length > 0){
+    measureLandmarks = results.poseLandmarks;
+    document.getElementById('measurePoseStatus').textContent = '✅ 사람 인식됨';
+    document.getElementById('measurePoseStatus').className = 'pose-status detected';
+    drawPoseOverlay(ctx, results.poseLandmarks, canvas.width, canvas.height);
+  } else {
+    measureLandmarks = null;
+    document.getElementById('measurePoseStatus').textContent = '❌ 사람을 인식하지 못했습니다. 카메라 앞에 서주세요.';
+    document.getElementById('measurePoseStatus').className = 'pose-status not-detected';
+  }
+}
+
+function drawPoseOverlay(ctx, landmarks, w, h){
+  // 연결선
+  const connections = [
+    [11,12],[11,13],[13,15],[12,14],[14,16],
+    [11,23],[12,24],[23,24],[23,25],[24,26],[25,27],[26,28]
+  ];
+  ctx.strokeStyle='rgba(255,230,0,0.7)'; ctx.lineWidth=2;
+  connections.forEach(([a,b])=>{
+    const p1=landmarks[a], p2=landmarks[b];
+    if(p1&&p2&&p1.visibility>0.4&&p2.visibility>0.4){
+      ctx.beginPath(); ctx.moveTo(p1.x*w,p1.y*h); ctx.lineTo(p2.x*w,p2.y*h); ctx.stroke();
+    }
+  });
+  // 머리 원 — 눈/귀 중심으로 반지름 계산
+  const nose=landmarks[0], lEye=landmarks[2], rEye=landmarks[5];
+  if(nose&&nose.visibility>0.3){
+    const lShoulder=landmarks[11], rShoulder=landmarks[12];
+    let headR = 18;
+    if(lShoulder&&rShoulder){
+      headR = Math.abs(rShoulder.x - lShoulder.x) * w * 0.18;
+    }
+    ctx.beginPath(); ctx.arc(nose.x*w, nose.y*h - headR*0.3, headR, 0, Math.PI*2);
+    ctx.strokeStyle='rgba(255,230,0,0.85)'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.fillStyle='rgba(255,230,0,0.1)'; ctx.fill();
+  }
+  // 관절
+  [11,12,13,14,15,16,23,24,25,26,27,28].forEach(i=>{
+    const p=landmarks[i];
+    if(p&&p.visibility>0.4){
+      ctx.beginPath(); ctx.arc(p.x*w,p.y*h,5,0,Math.PI*2);
+      ctx.fillStyle='#00C2FF'; ctx.fill();
+    }
+  });
+}
+
+function startCountdown(){
+  if(measureCountingDown) return;
+  measureCountingDown = true;
   const overlay = document.getElementById('countdownOverlay');
   const numEl = document.getElementById('countdownNum');
   const textEl = document.getElementById('countdownText');
-  overlay.style.display = 'flex';
-  let cnt = 3;
-  numEl.textContent = cnt;
-  textEl.textContent = '자세를 잡으세요';
-  speak('3');
-  countdownTimer = setInterval(() => {
+  overlay.style.display='flex';
+  let cnt=3; numEl.textContent=cnt; speak('3');
+  const t = setInterval(()=>{
     cnt--;
-    if (cnt > 0) { numEl.textContent = cnt; speak('' + cnt); }
-    else {
-      clearInterval(countdownTimer);
-      numEl.textContent = '📏';
-      textEl.textContent = '측정 중...';
+    if(cnt>0){ numEl.textContent=cnt; speak(''+cnt); }
+    else{
+      clearInterval(t);
+      numEl.textContent='📏'; textEl.textContent='측정 중...';
       speak('측정 완료');
-      setTimeout(() => captureMeasurement(), 500);
+      setTimeout(()=>{ captureMeasureData(); measureCountingDown=false; },300);
     }
-  }, 1000);
+  },1000);
 }
 
-function captureMeasurement() {
-  const video = document.getElementById('measureVideo');
-  const canvas = document.getElementById('measureCanvas');
-  const ctx = canvas.getContext('2d');
-  canvas.width = video.videoWidth || 640;
-  canvas.height = video.videoHeight || 480;
-  ctx.drawImage(video, 0, 0);
+function captureMeasureData(){
+  if(!measureLandmarks){
+    speak('사람을 인식하지 못했습니다. 다시 측정해 주세요.');
+    showMeasureResult(false,'❌','인식 실패','전신이 카메라에 나오도록 서주세요');
+    document.getElementById('countdownOverlay').style.display='none';
+    document.getElementById('startMeasureBtn').style.display='block';
+    return;
+  }
+  const lm = measureLandmarks;
+  // 오른쪽 기준 (16:R-wrist, 14:R-elbow, 12:R-shoulder, 6:R-ear, 2:R-eye)
+  // 왼쪽 기준 (15:L-wrist, 13:L-elbow, 11:L-shoulder, 5:L-ear, 1:L-eye)
+  // visibility 높은 쪽 사용
+  const useRight = (lm[16]?.visibility||0) > (lm[15]?.visibility||0);
+  const wrist  = useRight ? lm[16] : lm[15];
+  const elbow  = useRight ? lm[14] : lm[13];
+  const shoulder = useRight ? lm[12] : lm[11];
+  const ear    = useRight ? lm[8]  : lm[7];
+  const eye    = useRight ? lm[6]  : lm[5];
 
-  // Simulate MediaPipe pose detection with normalized y-values
-  // In production this would use actual MediaPipe results
-  const simData = simulatePoseFromVideo(video);
-  processMeasurement(simData);
-}
+  if(!wrist||!elbow||!shoulder||!ear||!eye){
+    speak('일부 관절을 인식하지 못했습니다. 다시 측정해 주세요.');
+    showMeasureResult(false,'❌','인식 불완전','팔 전체가 보이도록 서주세요');
+    document.getElementById('countdownOverlay').style.display='none';
+    document.getElementById('startMeasureBtn').style.display='block';
+    return;
+  }
 
-function simulatePoseFromVideo(video) {
-  // Realistic normalized landmark simulation for demonstration
-  // Top of frame = 0, bottom = 1
-  return {
-    eye: 0.12 + (Math.random() * 0.02),
-    ear: 0.14 + (Math.random() * 0.02),
-    shoulder: 0.30 + (Math.random() * 0.02),
-    elbow: 0.08 + (Math.random() * 0.02),   // arm raised → elbow above eyes
-    wrist: 0.04 + (Math.random() * 0.02),
-    hip: 0.55 + (Math.random() * 0.02),
-    knee: 0.75 + (Math.random() * 0.02),
-    ankle: 0.95 + (Math.random() * 0.02)
-  };
-}
+  // 관절 신뢰도 0.6 미만이면 재측정 요청
+  const MIN_VIS = 0.6;
+  if((wrist.visibility||0)<MIN_VIS||(elbow.visibility||0)<MIN_VIS||(shoulder.visibility||0)<MIN_VIS){
+    speak('관절 인식이 불충분합니다. 카메라 정면에 서서 다시 측정해 주세요.');
+    showMeasureResult(false,'❌','신뢰도 부족','카메라 정면에서 다시 시도해주세요');
+    document.getElementById('countdownOverlay').style.display='none';
+    document.getElementById('startMeasureBtn').style.display='block';
+    return;
+  }
 
-function processMeasurement(data) {
-  // Validation: elbow must be above (lower Y value) than eye/ear
-  if (data.elbow >= data.eye && data.elbow >= data.ear) {
+  // 유효성: 팔꿈치 Y가 눈 또는 귀보다 낮으면(숫자 크면) 실패
+  // Y좌표는 위=0, 아래=1이므로 팔꿈치가 눈보다 높으려면 elbow.y < eye.y
+  if(elbow.y >= eye.y && elbow.y >= ear.y){
     speak('팔이 충분히 올라가지 않았습니다. 다시 측정해 주세요.');
-    document.getElementById('countdownOverlay').style.display = 'none';
-    document.getElementById('startMeasureBtn').style.display = 'block';
-    document.getElementById('resultIcon').textContent = '❌';
-    document.getElementById('resultTitle').textContent = '다시 측정해 주세요';
-    document.getElementById('resultSub').textContent = '팔꿈치가 눈보다 높아야 합니다';
-    const ro = document.getElementById('measureResultOverlay');
-    ro.style.display = 'flex';
-    setTimeout(() => { ro.style.display = 'none'; }, 2500);
+    showMeasureResult(false,'❌','재측정 필요','팔꿈치가 눈보다 높아야 합니다');
+    document.getElementById('countdownOverlay').style.display='none';
+    document.getElementById('startMeasureBtn').style.display='block';
     return;
   }
 
   bodyMeasures = {
-    eyeY: data.eye, earY: data.ear,
-    shoulderY: data.shoulder, elbowY: data.elbow,
-    wristY: data.wrist, hipY: data.hip,
+    eyeY: eye.y, earY: ear.y,
+    shoulderY: shoulder.y, elbowY: elbow.y,
+    wristY: wrist.y,
     capturedAt: new Date().toISOString()
   };
   saveState();
-
-  document.getElementById('countdownOverlay').style.display = 'none';
-  const ro = document.getElementById('measureResultOverlay');
-  document.getElementById('resultIcon').textContent = '✅';
-  document.getElementById('resultTitle').textContent = '측정 완료!';
-  document.getElementById('resultSub').textContent = '기준값이 저장되었습니다';
-  ro.style.display = 'flex';
+  document.getElementById('countdownOverlay').style.display='none';
+  showMeasureResult(true,'✅','측정 완료!','기준값이 저장되었습니다');
   speak('측정이 완료되었습니다. 기준값이 저장되었습니다.');
-  setTimeout(() => { ro.style.display = 'none'; }, 2500);
-
-  refreshMeasureDisplay(true);
-  document.getElementById('remeasureBtn').style.display = 'block';
+  refreshMeasureDisplay();
+  document.getElementById('remeasureBtn').style.display='block';
+  if(measureCamInst) measureCamInst.running=false;
+  if(measureStream){ measureStream.getTracks().forEach(t=>t.stop()); measureStream=null; }
 }
 
-function refreshMeasureDisplay(hasMeasure) {
-  if (!hasMeasure || !bodyMeasures) return;
-  const m = bodyMeasures;
-  const fmt = v => (v * 100).toFixed(1) + '%';
-  const fields = [
-    ['mdShoulder', m.shoulderY], ['mdElbow', m.elbowY],
-    ['mdWrist', m.wristY], ['mdEye', m.eyeY],
-    ['mdEar', m.earY], ['mdHeight', m.ankleY ? (m.ankleY - m.eyeY) : null]
-  ];
-  fields.forEach(([id, val]) => {
-    const el = document.getElementById(id);
-    if (val !== null && val !== undefined) {
-      el.textContent = fmt(val);
-      el.classList.add('has-data');
-    }
-  });
+function showMeasureResult(ok, icon, title, sub){
+  const ro = document.getElementById('measureResultOverlay');
+  document.getElementById('resultIcon').textContent=icon;
+  document.getElementById('resultTitle').textContent=title;
+  document.getElementById('resultSub').textContent=sub;
+  ro.style.display='flex';
+  setTimeout(()=>{ ro.style.display='none'; }, 2800);
 }
 
-function remeasure() {
-  bodyMeasures = null;
-  saveState();
-  document.getElementById('remeasureBtn').style.display = 'none';
-  document.getElementById('startMeasureBtn').style.display = 'block';
-  ['mdShoulder','mdElbow','mdWrist','mdEye','mdEar','mdHeight'].forEach(id => {
-    document.getElementById(id).textContent = '-';
-    document.getElementById(id).classList.remove('has-data');
+function refreshMeasureDisplay(){
+  if(!bodyMeasures) return;
+  const fmt=v=>(v*100).toFixed(1)+'%';
+  document.getElementById('mdShoulder').textContent=fmt(bodyMeasures.shoulderY); document.getElementById('mdShoulder').className='mdata-val ok';
+  document.getElementById('mdElbow').textContent=fmt(bodyMeasures.elbowY); document.getElementById('mdElbow').className='mdata-val ok';
+  document.getElementById('mdWrist').textContent=fmt(bodyMeasures.wristY); document.getElementById('mdWrist').className='mdata-val ok';
+  document.getElementById('mdEye').textContent=fmt(bodyMeasures.eyeY); document.getElementById('mdEye').className='mdata-val ok';
+  document.getElementById('mdEar').textContent=fmt(bodyMeasures.earY); document.getElementById('mdEar').className='mdata-val ok';
+  document.getElementById('mdStatus').textContent='완료'; document.getElementById('mdStatus').className='mdata-val ok';
+}
+
+function remeasure(){
+  bodyMeasures=null; saveState();
+  document.getElementById('remeasureBtn').style.display='none';
+  document.getElementById('startMeasureBtn').style.display='block';
+  ['mdShoulder','mdElbow','mdWrist','mdEye','mdEar','mdStatus'].forEach(id=>{
+    document.getElementById(id).textContent='-';
+    document.getElementById(id).className='mdata-val';
   });
   stopAllStreams();
+  document.getElementById('measurePoseStatus').textContent='⏳ 측정 준비';
+  document.getElementById('measurePoseStatus').className='pose-status loading';
 }
 
-// ─── ANALYSIS PAGE ───
-function initAnalysisPage() {
-  const warn = document.getElementById('noMeasureWarn');
-  const btnRow = document.getElementById('analysisBtnRow');
-  if (!bodyMeasures) {
-    warn.style.display = 'flex';
-    btnRow.style.display = 'none';
-  } else {
-    warn.style.display = 'none';
-    btnRow.style.display = 'flex';
-  }
+// ── 자세분석 ──
+function initAnalysisPage(){
+  const warn=document.getElementById('noMeasureWarn');
+  const btn=document.getElementById('startAnalysisBtn');
+  if(!bodyMeasures){ warn.classList.remove('hidden'); btn.disabled=true; btn.style.opacity='0.4'; }
+  else { warn.classList.add('hidden'); btn.disabled=false; btn.style.opacity='1'; }
   setAnalysisMode('live');
 }
 
-function setAnalysisMode(mode) {
-  analysisMode = mode;
-  document.getElementById('liveModeBtn').classList.toggle('active', mode === 'live');
-  document.getElementById('fileModeBtn').classList.toggle('active', mode === 'file');
-  document.getElementById('liveCameraWrap').style.display = mode === 'live' ? 'block' : 'none';
-  document.getElementById('fileDropZone').classList.toggle('active-mode', mode === 'file');
+function setAnalysisMode(mode){
+  analysisMode=mode;
   stopAllStreams();
-  isAnalyzing = false;
-  document.getElementById('startAnalysisBtn').style.display = 'block';
-  document.getElementById('stopAnalysisBtn').style.display = 'none';
+  document.getElementById('liveModeBtn').classList.toggle('active',mode==='live');
+  document.getElementById('fileModeBtn').classList.toggle('active',mode==='file');
+  document.getElementById('liveCameraWrap').style.display=mode==='live'?'block':'none';
+  const fdz=document.getElementById('fileDropZone');
+  if(mode==='file') fdz.classList.add('show'); else fdz.classList.remove('show');
+  document.getElementById('startAnalysisBtn').style.display='block';
+  document.getElementById('stopAnalysisBtn').style.display='none';
+  document.getElementById('swingIndicator').textContent='스윙 대기 중...';
+  document.getElementById('swingIndicator').className='swing-indicator waiting';
 }
 
-async function startAnalysis() {
-  if (!bodyMeasures) { alert('먼저 신체 측정을 완료해주세요.'); return; }
-  if (analysisMode === 'live') {
-    try {
-      analyzeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-      const video = document.getElementById('analyzeVideo');
-      video.srcObject = analyzeStream;
-      await video.play();
-      isAnalyzing = true;
-      document.getElementById('startAnalysisBtn').style.display = 'none';
-      document.getElementById('stopAnalysisBtn').style.display = 'block';
-      speak('분석을 시작합니다. 클리어 스윙을 해주세요.');
-      runSwingDetection();
-    } catch(e) {
-      alert('카메라 접근 권한이 필요합니다.');
+async function startAnalysis(){
+  if(!bodyMeasures){ alert('먼저 신체 측정을 완료해주세요.'); return; }
+  if(analysisMode==='file') return;
+  const statusEl=document.getElementById('analyzePoseStatus');
+  statusEl.textContent='⏳ 카메라 시작 중...'; statusEl.className='pose-status loading';
+  try{
+    analyzeStream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'}, width:{ideal:640}, height:{ideal:480}},
+      audio:false
+    });
+    const video=document.getElementById('analyzeVideo');
+    video.srcObject=analyzeStream;
+    await video.play();
+
+    analyzePoseInst = await loadMediaPipe(video, document.getElementById('analyzeCanvas'), onAnalyzeResults, statusEl);
+    if(!analyzePoseInst){ stopAnalysis(); return; }
+
+    isAnalyzing=true;
+    swingPhase='idle'; wristHistory=[]; swingPeakData=null;
+    document.getElementById('startAnalysisBtn').style.display='none';
+    document.getElementById('stopAnalysisBtn').style.display='block';
+    document.getElementById('swingIndicator').textContent='🏸 스윙을 해주세요!';
+    document.getElementById('swingIndicator').className='swing-indicator ready';
+    speak('분석을 시작합니다. 클리어 스윙을 해주세요.');
+    runAnalyzeLoop(video);
+  }catch(e){
+    alert('카메라 오류: '+e.message);
+    stopAnalysis();
+  }
+}
+
+async function runAnalyzeLoop(video){
+  if(!isAnalyzing) return;
+  if(analyzePoseInst && video.readyState>=2){
+    await analyzePoseInst.send({image:video});
+  }
+  requestAnimationFrame(()=>runAnalyzeLoop(video));
+}
+
+function stopAnalysis(){
+  isAnalyzing=false;
+  stopAllStreams();
+  document.getElementById('startAnalysisBtn').style.display='block';
+  document.getElementById('stopAnalysisBtn').style.display='none';
+  document.getElementById('swingIndicator').textContent='분석 중지됨';
+  document.getElementById('swingIndicator').className='swing-indicator waiting';
+}
+
+function onAnalyzeResults(results){
+  const canvas=document.getElementById('analyzeCanvas');
+  const wrap=canvas.parentElement;
+  canvas.width=wrap.clientWidth||360;
+  canvas.height=wrap.clientHeight||480;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(!results.poseLandmarks || results.poseLandmarks.length===0){
+    document.getElementById('analyzePoseStatus').textContent='❌ 사람을 인식하지 못했습니다';
+    document.getElementById('analyzePoseStatus').className='pose-status not-detected';
+    // 사람 없으면 스윙 상태 초기화 — 이전 상태 남아서 오판정 방지
+    swingPhase='idle'; wristHistory=[]; swingPeakData=null;
+    return;
+  }
+
+  const lm=results.poseLandmarks;
+  lastLandmarks=lm;
+  drawPoseOverlay(ctx,lm,canvas.width,canvas.height);
+
+  // 오른손/왼손 중 visibility 높은 쪽
+  const useRight=(lm[16]?.visibility||0)>(lm[15]?.visibility||0);
+  const wrist   = useRight ? lm[16] : lm[15];
+  const elbow   = useRight ? lm[14] : lm[13];
+  const shoulder= useRight ? lm[12] : lm[11];
+
+  // 관절 신뢰도 0.6 미만이면 인식 불충분 — 오판정 방지
+  const MIN_VIS = 0.6;
+  if(!wrist||!elbow||!shoulder
+    ||(wrist.visibility||0)<MIN_VIS
+    ||(elbow.visibility||0)<MIN_VIS
+    ||(shoulder.visibility||0)<MIN_VIS){
+    document.getElementById('analyzePoseStatus').textContent='⚠️ 관절 인식 불충분 — 카메라 정면을 보세요';
+    document.getElementById('analyzePoseStatus').className='pose-status not-detected';
+    swingPhase='idle'; wristHistory=[]; swingPeakData=null;
+    return;
+  }
+
+  document.getElementById('analyzePoseStatus').textContent='✅ 사람 인식됨';
+  document.getElementById('analyzePoseStatus').className='pose-status detected';
+
+  const m=bodyMeasures;
+  detectSwing(wrist.y, elbow.y, shoulder.y, m, lm);
+}
+
+function detectSwing(wristY, elbowY, shoulderY, m, lm){
+  // peaked 상태면 아무것도 하지 않음 (중복 평가 완전 차단)
+  if(swingPhase==='peaked') return;
+
+  wristHistory.push({wristY, elbowY, shoulderY, ts:Date.now()});
+  if(wristHistory.length>90) wristHistory.shift();
+
+  const ind=document.getElementById('swingIndicator');
+
+  // 최근 5프레임 평균으로 노이즈 제거
+  const recent = wristHistory.slice(-5);
+  const avgWristY = recent.reduce((s,f)=>s+f.wristY,0)/recent.length;
+
+  if(swingPhase==='idle'){
+    // 손목이 어깨보다 확실히 아래(0.05 여유)에 있을 때만 pre_swing 진입
+    if(avgWristY > m.shoulderY + 0.05 && recent.length >= 5){
+      swingPhase='pre_swing';
+      ind.textContent='🏸 스윙 준비 감지! 팔을 올리세요';
+      ind.className='swing-indicator ready';
+    }
+  }
+
+  if(swingPhase==='pre_swing'){
+    // 손목이 어깨보다 확실히 위로 올라갔을 때(0.05 여유)만 swinging
+    if(avgWristY < m.shoulderY - 0.05){
+      swingPhase='swinging';
+      swingPeakData={wristY:avgWristY, elbowY, shoulderY};
+      ind.textContent='⚡ 스윙 중!';
+      ind.className='swing-indicator swinging';
+    }
+    // 손목이 아래로 다시 내려가면 idle로 복귀 (스윙 취소)
+    if(avgWristY > m.shoulderY + 0.15){
+      swingPhase='idle';
+      ind.textContent='🏸 스윙을 해주세요!';
+      ind.className='swing-indicator ready';
+    }
+  }
+
+  if(swingPhase==='swinging'){
+    // 피크 추적
+    if(avgWristY < swingPeakData.wristY){
+      swingPeakData={wristY:avgWristY, elbowY, shoulderY};
+    }
+    // 손목이 다시 어깨 아래로 내려오면 스윙 완료
+    if(avgWristY > m.shoulderY + 0.05){
+      swingPhase='peaked';
+      const peakCopy = {...swingPeakData};
+      evaluateSwing(peakCopy.elbowY, peakCopy.shoulderY, lm);
+      setTimeout(()=>{
+        swingPhase='idle'; swingPeakData=null;
+        ind.textContent='🏸 다음 스윙을 해주세요!';
+        ind.className='swing-indicator ready';
+      }, 3000);
     }
   }
 }
 
-function stopAnalysis() {
-  isAnalyzing = false;
-  stopAllStreams();
-  document.getElementById('startAnalysisBtn').style.display = 'block';
-  document.getElementById('stopAnalysisBtn').style.display = 'none';
-  speak('분석을 중지했습니다.');
-}
-
-function handleVideoFile(input) {
-  if (!bodyMeasures) { alert('먼저 신체 측정을 완료해주세요.'); return; }
-  const file = input.files[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  const video = document.getElementById('analyzeVideo');
-  document.getElementById('liveCameraWrap').style.display = 'block';
-  video.srcObject = null;
-  video.src = url;
-  video.play();
-  speak('영상을 분석합니다.');
-  isAnalyzing = true;
-  document.getElementById('startAnalysisBtn').style.display = 'none';
-  document.getElementById('stopAnalysisBtn').style.display = 'block';
-  runSwingDetection();
-}
-
-// Swing detection simulation (replaces MediaPipe real-time in demo)
-function runSwingDetection() {
-  if (!isAnalyzing) return;
-  let frameCount = 0;
-  const m = bodyMeasures;
-
-  const intervalId = setInterval(() => {
-    if (!isAnalyzing) { clearInterval(intervalId); return; }
-    frameCount++;
-
-    // Simulate a swing: wrist starts below shoulder, rises above, then comes back
-    const swingProgress = (frameCount % 60) / 60;
-    let wristY, elbowY, shoulderY;
-
-    if (swingProgress < 0.3) {
-      // Pre-swing: wrist below shoulder
-      wristY = m.shoulderY + 0.05 + (Math.random() * 0.02);
-      elbowY = m.shoulderY + 0.02;
-      shoulderY = m.shoulderY;
-    } else if (swingProgress < 0.6) {
-      // Swing up: wrist rises
-      const t = (swingProgress - 0.3) / 0.3;
-      wristY = m.shoulderY + 0.05 - t * 0.3;
-      elbowY = m.shoulderY - t * 0.22;
-      shoulderY = m.shoulderY;
-    } else {
-      // Follow through
-      wristY = m.shoulderY - 0.25 + (Math.random() * 0.02);
-      elbowY = m.eyeY - 0.04 + (Math.random() * 0.02);
-      shoulderY = m.shoulderY;
-    }
-
-    // Detect swing start: wrist below shoulder
-    if (!swingDetected && wristY > m.shoulderY) {
-      swingDetected = true;
-      maxWristY = wristY;
-      peakElbowY = elbowY;
-      peakShoulderY = shoulderY;
-      swingFrames = [];
-    }
-
-    if (swingDetected) {
-      swingFrames.push({ wristY, elbowY, shoulderY });
-      if (wristY < (maxWristY || 1)) {
-        maxWristY = wristY;
-        peakElbowY = elbowY;
-        peakShoulderY = shoulderY;
-      }
-      // Detect peak and evaluate
-      if (frameCount % 60 === 58) {
-        evaluateSwing(peakElbowY, peakShoulderY, wristY);
-        swingDetected = false;
-        maxWristY = null;
-      }
-    }
-  }, 50);
-}
-
-function evaluateSwing(elbowY, shoulderY, wristY) {
-  const m = bodyMeasures;
+function evaluateSwing(peakElbowY, peakShoulderY, lm){
+  const m=bodyMeasures;
   let grade, comment, badgeClass;
 
-  if (elbowY <= m.eyeY || elbowY <= m.earY) {
-    grade = 'excellent';
-    comment = '완벽한 클리어 자세입니다! 팔꿈치가 눈·귀보다 높게 올라갔어요. 🏆';
-    badgeClass = 'excellent';
+  if(peakElbowY <= m.eyeY || peakElbowY <= m.earY){
+    grade='excellent'; badgeClass='excellent';
+    comment='완벽한 클리어 자세입니다! 팔꿈치가 눈·귀보다 높게 올라갔어요. 🏆';
     speak('우수! 완벽한 자세입니다.');
-  } else if (elbowY < shoulderY) {
-    grade = 'good';
-    comment = '타점을 조금 더 높여서 팔을 위로 뻗어보세요!';
-    badgeClass = 'good';
+  } else if(peakElbowY < m.shoulderY){
+    grade='good'; badgeClass='good';
+    comment='타점을 조금 더 높여서 팔을 위로 뻗어보세요!';
     speak('보통입니다. 타점을 좀 더 높여보세요.');
   } else {
-    grade = 'needs-work';
-    comment = '스윙할 때 팔꿈치가 너무 떨어집니다. 팔을 높게 들어 올려 타점을 개선하세요.';
-    badgeClass = 'needs-work';
+    grade='needs-work'; badgeClass='needs-work';
+    comment='스윙할 때 팔꿈치가 너무 떨어집니다. 팔을 높게 들어 올려 타점을 개선하세요.';
     speak('노력이 필요합니다. 팔꿈치를 더 높이 들어올려주세요.');
   }
 
-  const record = {
+  const record={
     date: new Date().toISOString(),
-    grade,
-    elbowY: elbowY.toFixed(3),
-    shoulderY: shoulderY ? shoulderY.toFixed(3) : m.shoulderY.toFixed(3),
-    wristY: wristY.toFixed(3),
-    comment
+    grade, comment,
+    elbowY: peakElbowY.toFixed(4),
+    shoulderY: peakShoulderY.toFixed(4)
   };
   analysisRecords.push(record);
-  saveState();
-  updateHomeStats();
-
-  showAnalysisResult(grade, badgeClass, comment, elbowY, m);
+  saveState(); updateHomeStats();
+  showAnalysisResult(grade, badgeClass, comment, peakElbowY, lm, m);
 }
 
-function showAnalysisResult(grade, badgeClass, comment, elbowY, m) {
-  const gradeLabel = { excellent: '우수 ⭐', good: '보통', 'needs-work': '노력 필요' };
-  document.getElementById('gradeBadge').textContent = gradeLabel[grade];
-  document.getElementById('gradeBadge').className = 'grade-badge ' + badgeClass;
-  document.getElementById('resultComment').textContent = comment;
-  document.getElementById('elbowHeightVal').textContent = (elbowY * 100).toFixed(1) + '%';
+function showAnalysisResult(grade, badgeClass, comment, peakElbow, lm, m){
+  const labels={excellent:'우수 ⭐', good:'보통', 'needs-work':'노력 필요'};
+  document.getElementById('gradeBadge').textContent=labels[grade];
+  document.getElementById('gradeBadge').className='grade-badge '+badgeClass;
+  document.getElementById('resultComment').textContent=comment;
+  document.getElementById('elbowHeightVal').textContent=(peakElbow*100).toFixed(1)+'%';
   document.getElementById('analysisResultCard').classList.add('show');
-
-  drawSkeletonResult(elbowY, m);
+  drawSkeletonResult(peakElbow, lm, m);
 }
 
-function drawSkeletonResult(peakElbow, m) {
-  const skelCanvas = document.getElementById('skeletonCanvas');
-  const scaleCanvas = document.getElementById('scaleCanvas');
-  const sc = skelCanvas.getContext('2d');
-  const scc = scaleCanvas.getContext('2d');
-  const W = skelCanvas.width, H = skelCanvas.height;
-  const SW = scaleCanvas.width, SH = scaleCanvas.height;
+function drawSkeletonResult(peakElbow, lm, m){
+  const skelCanvas=document.getElementById('skeletonCanvas');
+  const scaleCanvas=document.getElementById('scaleCanvas');
+  const sc=skelCanvas.getContext('2d');
+  const scc=scaleCanvas.getContext('2d');
+  const W=skelCanvas.width, H=skelCanvas.height;
+  const SW=scaleCanvas.width, SH=scaleCanvas.height;
+  sc.clearRect(0,0,W,H); scc.clearRect(0,0,SW,SH);
 
-  sc.clearRect(0, 0, W, H);
-  scc.clearRect(0, 0, SW, SH);
+  const toY=(normY,cH)=>normY*cH;
 
-  // Helper: normalize Y to canvas
-  const toCanvasY = (normY, canvasH) => normY * canvasH;
+  // 스케일 바 배경
+  scc.fillStyle='rgba(0,0,0,0.08)';
+  scc.fillRect(16,0,12,SH);
 
-  // Draw scale bar
-  scc.fillStyle = 'rgba(255,255,255,0.08)';
-  scc.fillRect(14, 0, 14, SH);
-
-  const labels = [
-    { y: m.eyeY, label: '눈', color: '#4D90FF' },
-    { y: m.earY, label: '귀', color: '#4D90FF' },
-    { y: m.shoulderY, label: 'S', color: '#FFE600' },
-    { y: peakElbow, label: 'E', color: '#FF6B35' },
-    { y: m.wristY, label: 'H', color: '#00E676' }
+  const refLines=[
+    {y:m.eyeY, label:'👁', color:'#4D90FF'},
+    {y:m.earY, label:'👂', color:'#4D90FF'},
+    {y:m.shoulderY, label:'S', color:'#FFE600'},
+    {y:peakElbow, label:'E', color:peakElbow<=m.eyeY?'#00E676':peakElbow<m.shoulderY?'#4D90FF':'#FF3D57'},
+    {y:m.wristY, label:'H', color:'#AAAABC'}
   ];
-
-  labels.forEach(({ y, label, color }) => {
-    const cy = toCanvasY(y, SH);
-    scc.strokeStyle = color;
-    scc.lineWidth = 1.5;
-    scc.beginPath();
-    scc.moveTo(10, cy);
-    scc.lineTo(28, cy);
-    scc.stroke();
-    scc.fillStyle = color;
-    scc.font = '9px Noto Sans KR';
-    scc.textAlign = 'right';
-    scc.fillText(label, 9, cy + 3);
+  refLines.forEach(({y,label,color})=>{
+    const cy=toY(y,SH);
+    scc.strokeStyle=color; scc.lineWidth=1.5;
+    scc.beginPath(); scc.moveTo(12,cy); scc.lineTo(28,cy); scc.stroke();
+    scc.fillStyle=color; scc.font='9px sans-serif';
+    scc.textAlign='left'; scc.fillText(label,2,cy+3);
   });
 
-  // Draw skeleton on main canvas
-  // Approximate full body positions using measured data
-  const cx = W / 2;
-  const pts = {
-    head:    { x: cx,       y: toCanvasY(m.eyeY - 0.06, H) },
-    neck:    { x: cx,       y: toCanvasY(m.earY + 0.04, H) },
-    lshoulder: { x: cx - 25, y: toCanvasY(m.shoulderY, H) },
-    rshoulder: { x: cx + 25, y: toCanvasY(m.shoulderY, H) },
-    lelbow:  { x: cx - 28,  y: toCanvasY(peakElbow, H) },
-    relbow:  { x: cx + 30,  y: toCanvasY(peakElbow - 0.03, H) },
-    lwrist:  { x: cx - 30,  y: toCanvasY(peakElbow - 0.08, H) },
-    rwrist:  { x: cx + 32,  y: toCanvasY(peakElbow - 0.12, H) },
-    lhip:    { x: cx - 18,  y: toCanvasY(m.shoulderY + 0.25, H) },
-    rhip:    { x: cx + 18,  y: toCanvasY(m.shoulderY + 0.25, H) },
-    lknee:   { x: cx - 16,  y: toCanvasY(m.shoulderY + 0.45, H) },
-    rknee:   { x: cx + 16,  y: toCanvasY(m.shoulderY + 0.45, H) },
-    lankle:  { x: cx - 14,  y: toCanvasY(m.shoulderY + 0.65, H) },
-    rankle:  { x: cx + 14,  y: toCanvasY(m.shoulderY + 0.65, H) }
+  // 스켈레톤 그리기 (실측 landmarks 기반)
+  if(!lm){ return; }
+  const cx=W/2;
+  const useRight=(lm[16]?.visibility||0)>(lm[15]?.visibility||0);
+  const pts={};
+  const map={
+    head:[0], lshoulder:[11], rshoulder:[12],
+    lelbow:[13], relbow:[14], lwrist:[15], rwrist:[16],
+    lhip:[23], rhip:[24], lknee:[25], rknee:[26], lankle:[27], rankle:[28]
   };
+  Object.entries(map).forEach(([key,[idx]])=>{
+    const p=lm[idx];
+    if(p) pts[key]={x:(p.x-(0.5-cx/W))*W*0.8+cx*0.2, y:p.y*H};
+  });
+  if(lm[0]) pts.head={x:lm[0].x*W*0.8+W*0.1, y:lm[0].y*H};
 
-  const connections = [
-    ['head','neck'],['neck','lshoulder'],['neck','rshoulder'],
+  const connections=[
+    ['lshoulder','rshoulder'],
     ['lshoulder','lelbow'],['lelbow','lwrist'],
     ['rshoulder','relbow'],['relbow','rwrist'],
     ['lshoulder','lhip'],['rshoulder','rhip'],['lhip','rhip'],
@@ -1356,113 +1006,140 @@ function drawSkeletonResult(peakElbow, m) {
     ['rhip','rknee'],['rknee','rankle']
   ];
 
-  // Draw bones
-  sc.strokeStyle = 'rgba(255,255,255,0.3)';
-  sc.lineWidth = 2;
-  connections.forEach(([a, b]) => {
-    sc.beginPath();
-    sc.moveTo(pts[a].x, pts[a].y);
-    sc.lineTo(pts[b].x, pts[b].y);
-    sc.stroke();
+  // 목 — 머리와 어깨 중앙 연결
+  if(pts.head&&pts.lshoulder&&pts.rshoulder){
+    const neckX=(pts.lshoulder.x+pts.rshoulder.x)/2;
+    const neckY=(pts.lshoulder.y+pts.rshoulder.y)/2;
+    sc.strokeStyle='rgba(255,255,255,0.25)'; sc.lineWidth=2;
+    sc.beginPath(); sc.moveTo(pts.head.x,pts.head.y); sc.lineTo(neckX,neckY); sc.stroke();
+  }
+
+  sc.strokeStyle='rgba(255,255,255,0.25)'; sc.lineWidth=2;
+  connections.forEach(([a,b])=>{
+    if(pts[a]&&pts[b]){ sc.beginPath(); sc.moveTo(pts[a].x,pts[a].y); sc.lineTo(pts[b].x,pts[b].y); sc.stroke(); }
   });
 
-  // Draw highlighted arm connections
-  const armColor = peakElbow <= m.eyeY ? '#FFE600' : (peakElbow < m.shoulderY ? '#4D90FF' : '#FF3D57');
-  sc.strokeStyle = armColor;
-  sc.lineWidth = 3.5;
-  [['rshoulder','relbow'],['relbow','rwrist']].forEach(([a,b]) => {
-    sc.beginPath(); sc.moveTo(pts[a].x, pts[a].y); sc.lineTo(pts[b].x, pts[b].y); sc.stroke();
+  // 머리 원 — 어깨 너비 기반으로 크기 계산
+  if(pts.lshoulder&&pts.rshoulder&&pts.head){
+    const shoulderWidth=Math.abs(pts.rshoulder.x-pts.lshoulder.x);
+    const headR=Math.max(10, shoulderWidth*0.38);
+    sc.beginPath(); sc.arc(pts.head.x, pts.head.y, headR, 0, Math.PI*2);
+    sc.strokeStyle='rgba(255,255,255,0.7)'; sc.lineWidth=2; sc.stroke();
+    sc.fillStyle='rgba(255,255,255,0.08)'; sc.fill();
+  }
+
+  // 분석 팔 강조
+  const armColor=peakElbow<=m.eyeY?'#FFE600':peakElbow<m.shoulderY?'#4D90FF':'#FF3D57';
+  const armSide=useRight?['rshoulder','relbow','rwrist']:['lshoulder','lelbow','lwrist'];
+  sc.strokeStyle=armColor; sc.lineWidth=4;
+  for(let i=0;i<armSide.length-1;i++){
+    const a=armSide[i],b=armSide[i+1];
+    if(pts[a]&&pts[b]){ sc.beginPath(); sc.moveTo(pts[a].x,pts[a].y); sc.lineTo(pts[b].x,pts[b].y); sc.stroke(); }
+  }
+
+  // 관절 점
+  Object.entries(pts).forEach(([key,pt])=>{
+    const isArm=armSide.includes(key);
+    sc.beginPath(); sc.arc(pt.x,pt.y,isArm?6:3.5,0,Math.PI*2);
+    sc.fillStyle=isArm?armColor:'rgba(255,255,255,0.6)'; sc.fill();
   });
 
-  // Draw joints
-  Object.entries(pts).forEach(([key, pt]) => {
-    const isArm = ['relbow','rwrist','rshoulder'].includes(key);
-    sc.beginPath();
-    sc.arc(pt.x, pt.y, isArm ? 5 : 3.5, 0, Math.PI * 2);
-    sc.fillStyle = isArm ? armColor : 'rgba(255,255,255,0.7)';
-    sc.fill();
-  });
-
-  // Reference lines
-  labels.forEach(({ y, color }) => {
-    const cy = toCanvasY(y, H);
-    sc.strokeStyle = color;
-    sc.lineWidth = 0.8;
-    sc.setLineDash([4, 4]);
-    sc.beginPath();
-    sc.moveTo(0, cy);
-    sc.lineTo(W, cy);
-    sc.stroke();
+  // 기준선
+  refLines.forEach(({y,color})=>{
+    const cy=toY(y,H);
+    sc.strokeStyle=color; sc.lineWidth=0.8; sc.setLineDash([4,4]);
+    sc.beginPath(); sc.moveTo(0,cy); sc.lineTo(W,cy); sc.stroke();
   });
   sc.setLineDash([]);
 }
 
-// ─── STATS PAGE ───
-function renderStats() {
-  if (analysisRecords.length === 0) {
-    document.getElementById('statsEmpty').style.display = 'block';
-    document.getElementById('statsContent').style.display = 'none';
+// 영상 파일 분석
+function handleVideoFile(input){
+  if(!bodyMeasures){ alert('먼저 신체 측정을 완료해주세요.'); return; }
+  const file=input.files[0]; if(!file) return;
+  const url=URL.createObjectURL(file);
+  const video=document.getElementById('analyzeVideo');
+  document.getElementById('liveCameraWrap').style.display='block';
+  video.srcObject=null; video.src=url; video.play();
+  isAnalyzing=true; swingPhase='idle'; wristHistory=[]; swingPeakData=null;
+  document.getElementById('startAnalysisBtn').style.display='none';
+  document.getElementById('stopAnalysisBtn').style.display='block';
+  document.getElementById('swingIndicator').textContent='📹 영상 분석 중...';
+  document.getElementById('swingIndicator').className='swing-indicator swinging';
+
+  const statusEl=document.getElementById('analyzePoseStatus');
+  loadMediaPipe(video, document.getElementById('analyzeCanvas'), onAnalyzeResults, statusEl).then(pose=>{
+    analyzePoseInst=pose;
+    if(!pose){ stopAnalysis(); return; }
+    speak('영상을 분석합니다.');
+    runAnalyzeLoop(video);
+  });
+}
+
+// ── 통계 ──
+function renderStats(){
+  if(analysisRecords.length===0){
+    document.getElementById('statsEmpty').style.display='block';
+    document.getElementById('statsContent').style.display='none';
     return;
   }
-  document.getElementById('statsEmpty').style.display = 'none';
-  document.getElementById('statsContent').style.display = 'block';
+  document.getElementById('statsEmpty').style.display='none';
+  document.getElementById('statsContent').style.display='block';
 
-  const exc = analysisRecords.filter(r => r.grade === 'excellent').length;
-  const good = analysisRecords.filter(r => r.grade === 'good').length;
-  const nw = analysisRecords.filter(r => r.grade === 'needs-work').length;
+  const exc=analysisRecords.filter(r=>r.grade==='excellent').length;
+  const good=analysisRecords.filter(r=>r.grade==='good').length;
+  const nw=analysisRecords.filter(r=>r.grade==='needs-work').length;
 
-  if (pieChartInst) { pieChartInst.destroy(); pieChartInst = null; }
-  pieChartInst = new Chart(document.getElementById('pieChart'), {
-    type: 'doughnut',
-    data: {
-      labels: ['우수', '보통', '노력필요'],
-      datasets: [{ data: [exc, good, nw], backgroundColor: ['#FFE600', '#0057FF', '#FF3D57'], borderWidth: 0 }]
-    },
-    options: { plugins: { legend: { position: 'bottom', labels: { color: '#12121A', font: { size: 12 } } } }, cutout: '65%' }
+  if(pieChartInst){ pieChartInst.destroy(); pieChartInst=null; }
+  pieChartInst=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:['우수','보통','노력필요'],datasets:[{data:[exc,good,nw],backgroundColor:['#FFE600','#0057FF','#FF3D57'],borderWidth:0}]},
+    options:{plugins:{legend:{position:'bottom',labels:{color:'#12121A',font:{size:12}}}},cutout:'65%'}
   });
 
-  const recent = analysisRecords.slice(-10);
-  if (lineChartInst) { lineChartInst.destroy(); lineChartInst = null; }
-  lineChartInst = new Chart(document.getElementById('lineChart'), {
-    type: 'line',
-    data: {
-      labels: recent.map((_, i) => `#${analysisRecords.length - recent.length + i + 1}`),
-      datasets: [{
-        label: '팔꿈치 높이',
-        data: recent.map(r => (parseFloat(r.elbowY) * 100).toFixed(1)),
-        borderColor: '#0057FF', backgroundColor: 'rgba(0,87,255,0.08)',
-        borderWidth: 2, pointBackgroundColor: '#FFE600', pointRadius: 4, tension: 0.4, fill: true
+  const recent=analysisRecords.slice(-15);
+  if(lineChartInst){ lineChartInst.destroy(); lineChartInst=null; }
+  lineChartInst=new Chart(document.getElementById('lineChart'),{
+    type:'line',
+    data:{
+      labels:recent.map((_,i)=>'#'+(analysisRecords.length-recent.length+i+1)),
+      datasets:[{
+        label:'팔꿈치 Y',
+        data:recent.map(r=>parseFloat((parseFloat(r.elbowY)*100).toFixed(1))),
+        borderColor:'#0057FF',backgroundColor:'rgba(0,87,255,0.08)',
+        borderWidth:2,pointBackgroundColor:'#FFE600',pointRadius:4,tension:0.4,fill:true
       }]
     },
-    options: {
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { reverse: true, ticks: { color: '#AAAABC', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.06)' } },
-        x: { ticks: { color: '#AAAABC', font: { size: 11 } }, grid: { display: false } }
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{reverse:true,title:{display:true,text:'낮을수록 높이 올라감',font:{size:10}},ticks:{color:'#AAAABC',font:{size:11}},grid:{color:'rgba(0,0,0,0.06)'}},
+        x:{ticks:{color:'#AAAABC',font:{size:11}},grid:{display:false}}
       }
     }
   });
 
-  const list = document.getElementById('historyList');
-  const gradeLabel = { excellent: '우수', good: '보통', 'needs-work': '노력필요' };
-  list.innerHTML = analysisRecords.slice(-8).reverse().map(r => {
-    const d = new Date(r.date);
-    const ds = `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const list=document.getElementById('historyList');
+  const gLabel={excellent:'우수',good:'보통','needs-work':'노력필요'};
+  list.innerHTML=analysisRecords.slice(-10).reverse().map(r=>{
+    const d=new Date(r.date);
+    const ds=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
     return `<div class="history-item">
-      <div class="history-left">
-        <div class="history-date">${ds}</div>
-        <div class="history-label">팔꿈치 ${(r.elbowY * 100).toFixed(1)}%</div>
-      </div>
-      <div class="history-grade ${r.grade}">${gradeLabel[r.grade]}</div>
+      <div><div class="history-date">${ds}</div><div class="history-label">팔꿈치 ${(parseFloat(r.elbowY)*100).toFixed(1)}%</div></div>
+      <div class="history-grade ${r.grade}">${gLabel[r.grade]}</div>
     </div>`;
   }).join('');
 }
 
-// ─── INIT ───
-loadState();
-if (currentUser) {
-  enterApp();
+function clearRecords(){
+  if(confirm('모든 분석 기록을 삭제할까요?')){
+    analysisRecords=[]; saveState(); renderStats(); updateHomeStats();
+  }
 }
+
+// ── 초기화 ──
+loadState();
+if(currentUser) enterApp();
 </script>
 </body>
 </html>
