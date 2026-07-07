@@ -856,58 +856,74 @@ function onAnalyzeResults(results){
 }
 
 function detectSwing(wristY, elbowY, shoulderY, m, lm){
-  // peaked 상태면 아무것도 하지 않음 (중복 평가 완전 차단)
   if(swingPhase==='peaked') return;
 
-  wristHistory.push({wristY, elbowY, shoulderY, ts:Date.now()});
-  if(wristHistory.length>90) wristHistory.shift();
+  const now = Date.now();
+  wristHistory.push({wristY, elbowY, shoulderY, ts: now});
+  if(wristHistory.length > 120) wristHistory.shift();
 
-  const ind=document.getElementById('swingIndicator');
+  const ind = document.getElementById('swingIndicator');
 
-  // 최근 5프레임 평균으로 노이즈 제거
-  const recent = wristHistory.slice(-5);
-  const avgWristY = recent.reduce((s,f)=>s+f.wristY,0)/recent.length;
+  // 최근 6프레임 평균 — 노이즈 제거
+  const recent6 = wristHistory.slice(-6);
+  if(recent6.length < 3) return; // 프레임 충분히 쌓일 때까지 대기
+  const avgWristY = recent6.reduce((s,f)=>s+f.wristY,0)/recent6.length;
+
+  // 손목 이동 속도 계산 (프레임간 Y 변화량)
+  const oldest = recent6[0];
+  const wristSpeed = Math.abs(avgWristY - oldest.wristY); // 클수록 빠른 움직임
 
   if(swingPhase==='idle'){
-    // 손목이 어깨보다 확실히 아래(0.05 여유)에 있을 때만 pre_swing 진입
-    if(avgWristY > m.shoulderY + 0.05 && recent.length >= 5){
+    // 손목이 어깨보다 충분히 아래 있어야 준비 상태
+    if(avgWristY > m.shoulderY + 0.08){
       swingPhase='pre_swing';
-      ind.textContent='🏸 스윙 준비 감지! 팔을 올리세요';
+      ind.textContent='🏸 스윙 준비됨 — 셔틀콕을 치세요!';
       ind.className='swing-indicator ready';
     }
   }
 
   if(swingPhase==='pre_swing'){
-    // 손목이 어깨보다 확실히 위로 올라갔을 때(0.05 여유)만 swinging
-    if(avgWristY < m.shoulderY - 0.05){
+    // 손목이 빠르게(속도 0.01 이상) 어깨 위로 올라올 때만 스윙으로 인정
+    if(avgWristY < m.shoulderY - 0.03 && wristSpeed > 0.01){
       swingPhase='swinging';
-      swingPeakData={wristY:avgWristY, elbowY, shoulderY};
-      ind.textContent='⚡ 스윙 중!';
+      swingPeakData = {wristY: avgWristY, elbowY, shoulderY, lm};
+      ind.textContent='⚡ 스윙 감지!';
       ind.className='swing-indicator swinging';
     }
-    // 손목이 아래로 다시 내려가면 idle로 복귀 (스윙 취소)
-    if(avgWristY > m.shoulderY + 0.15){
+    // 손목이 다시 많이 내려가면 idle 복귀
+    if(avgWristY > m.shoulderY + 0.2){
       swingPhase='idle';
-      ind.textContent='🏸 스윙을 해주세요!';
-      ind.className='swing-indicator ready';
+      ind.textContent='🏸 셔틀콕을 기다리세요...';
+      ind.className='swing-indicator waiting';
     }
   }
 
   if(swingPhase==='swinging'){
-    // 피크 추적
+    // 피크 추적 — 손목이 가장 높이(Y 최소) 올라간 순간의 팔꿈치 저장
     if(avgWristY < swingPeakData.wristY){
-      swingPeakData={wristY:avgWristY, elbowY, shoulderY};
+      swingPeakData = {wristY: avgWristY, elbowY, shoulderY, lm};
     }
-    // 손목이 다시 어깨 아래로 내려오면 스윙 완료
-    if(avgWristY > m.shoulderY + 0.05){
+    // 손목이 피크 이후 다시 내려오면 (0.06 이상 하강) 스윙 완료로 판정
+    if(avgWristY > swingPeakData.wristY + 0.06){
       swingPhase='peaked';
-      const peakCopy = {...swingPeakData};
-      evaluateSwing(peakCopy.elbowY, peakCopy.shoulderY, lm);
+      const peak = {...swingPeakData};
+      evaluateSwing(peak.elbowY, peak.shoulderY, peak.lm || lm);
       setTimeout(()=>{
-        swingPhase='idle'; swingPeakData=null;
-        ind.textContent='🏸 다음 스윙을 해주세요!';
-        ind.className='swing-indicator ready';
-      }, 3000);
+        swingPhase='idle'; swingPeakData=null; wristHistory=[];
+        ind.textContent='🏸 다음 스윙을 기다립니다...';
+        ind.className='swing-indicator waiting';
+      }, 3500);
+    }
+    // 스윙 중 너무 오래 걸리면 (2초 이상) 강제 판정
+    if(swingPeakData && now - (wristHistory.find(f=>f.wristY===swingPeakData.wristY)?.ts||now) > 2000){
+      swingPhase='peaked';
+      const peak = {...swingPeakData};
+      evaluateSwing(peak.elbowY, peak.shoulderY, peak.lm || lm);
+      setTimeout(()=>{
+        swingPhase='idle'; swingPeakData=null; wristHistory=[];
+        ind.textContent='🏸 다음 스윙을 기다립니다...';
+        ind.className='swing-indicator waiting';
+      }, 3500);
     }
   }
 }
